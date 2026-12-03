@@ -1,0 +1,20 @@
+# Netlify configuration — Checkly (Next.js 16)
+#
+# Secrets are never stored in this file (it is committed to a public repository).
+# Add them in the Netlify UI under Site configuration > Environment variables —
+# the full list is in README.md ("Deploy to Netlify").
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Node.js used for the build. Next.js 16 needs >= 20.9; 24 is the version
+  # the production build is verified with.
+  NODE_VERSION = "24"
+
+# Netlify installs its Next.js runtime automatically when it detects Next.js.
+# Declaring it explicitly (always the latest published runtime, never a pinned
+# version) additionally lets the same build run on a developer machine.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

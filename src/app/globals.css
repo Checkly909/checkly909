@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --muted: #737373;
+  --border: #eeeeee;
+  --soft-green: #dcefe8;
+  --soft-blue: #d9e7fa;
+  --warm-gold: #d9b76c;
+  --soft-lavender: #e9dff5;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-soft-green: var(--soft-green);
+  --color-soft-blue: var(--soft-blue);
+  --color-warm-gold: var(--warm-gold);
+  --color-soft-lavender: var(--soft-lavender);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #ffffff;
+  color: #171717;
+  overflow-x: hidden;
+}
+
+body {
+  background-color: #ffffff;
+  color: #171717;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Smooth focus styles */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+
+/* Subtle shimmer for loading skeletons */
+@keyframes checkly-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.skeleton {
+  animation: checkly-pulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  background-color: #f4f4f5;
+  border-radius: 0.5rem;
+}
