@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Local Netlify build output (git-ignored) contains bundled, minified code.
     ".netlify/**",
+    // Local Cloudflare Workers build output and generated types (git-ignored).
+    ".open-next/**",
+    ".wrangler/**",
+    "cloudflare-env.d.ts",
   ]),
 ]);
 

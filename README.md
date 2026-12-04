@@ -15,12 +15,15 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-| Command         | Purpose                         |
-| --------------- | ------------------------------- |
-| `npm test`      | Unit tests (Vitest)             |
-| `npm run lint`  | ESLint                          |
-| `npm run build` | Type-check + production build   |
-| `npm start`     | Serve the production build      |
+| Command             | Purpose                                                          |
+| ------------------- | ---------------------------------------------------------------- |
+| `npm test`          | Unit tests (Vitest)                                              |
+| `npm run lint`      | ESLint                                                           |
+| `npm run build`     | Type-check + production build                                    |
+| `npm start`         | Serve the production build                                       |
+| `npm run preview`   | Build and serve as a Cloudflare Worker on http://localhost:8787  |
+| `npm run deploy`    | Build and deploy to Cloudflare Workers (needs `wrangler login`)  |
+| `npm run cf-typegen`| Regenerate the Cloudflare binding types (`cloudflare-env.d.ts`)   |
 
 ## Environment
 
@@ -120,6 +123,66 @@ It installs the Next.js runtime declared in `netlify.toml`, runs `npm run build`
 packages everything into `.netlify/`. Netlify builds on Linux. On Windows the final
 packaging step for the `proxy.ts` function fails inside Netlify's own loader, which
 does not handle drive-letter paths; deployments are not affected.
+
+## Deploy to Cloudflare Workers
+
+The same repository also runs as a Cloudflare Worker through
+[OpenNext](https://opennext.js.org/cloudflare). The Netlify configuration above keeps
+working unchanged.
+
+| File                   | Contents                                                                 |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `wrangler.jsonc`       | Worker `checkly`, entry point `.open-next/worker.js`, static assets, observability |
+| `open-next.config.ts`  | OpenNext settings — no KV, R2 bucket or queue is needed                   |
+| `scripts/opennext/`    | Build-time patches that make Next.js 16.5 run in the Workers runtime (below) |
+| `public/_headers`      | Long-lived caching for `/_next/static/*`                                  |
+| `.dev.vars.example`    | Settings for the local Worker preview — copy to `.dev.vars` to use        |
+
+### Why the build applies two patches
+
+`@opennextjs/cloudflare` 1.20.19 was published before Next.js 16.5.0 and does not handle two
+changes in it. Without the patches the deployed Worker answers HTTP 500 on every request:
+
+1. Next.js loads its proxy configuration with `require(path.join(…))`. A Worker is bundled as an
+   ES module, where a `require()` with a computed path cannot work, so it fails with
+   `Dynamic require of "/.next/server/functions-config-manifest.json" is not supported`.
+   `patch-next-server.mjs` switches that one read to `loadManifest()`, which the adapter inlines
+   at build time.
+2. Next.js's Turbopack runtime gained a function named `requireChunk` — the same name the adapter
+   gives its own helper — so the adapter's helper replaced it and chunk loads stopped returning a
+   Promise (`….then is not a function`). `patch-turbopack-runtime.mjs` renames Next.js's function
+   in the build output before the adapter reads it.
+
+Both run on every `opennextjs-cloudflare build` (they are OpenNext's `buildCommand` in
+`open-next.config.ts`). Remove them once the adapter supports Next.js 16.5.
+
+### Deploy
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Import a repository** → pick this
+   repository (the Worker is named `checkly`). Build settings: **Build command**
+   `npx opennextjs-cloudflare build`, **Deploy command**
+   `npx opennextjs-cloudflare deploy -- --keep-vars`.
+2. **Settings → Variables and Secrets** — add every variable from the table above. None of them
+   live in `wrangler.jsonc`, so deploys need `--keep-vars` (already part of `npm run deploy`),
+   otherwise Wrangler removes plain-text variables that are set only in the dashboard.
+3. **Settings → Build → Variables and secrets** — add `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` as build variables as well: `next build` inlines them into the
+   browser bundle.
+4. Set `NEXT_PUBLIC_APP_URL` to the Worker URL (for example `https://checkly.example.workers.dev`).
+   Netlify's `URL` fallback does not exist on Workers, so without it payment return links would
+   point at localhost.
+5. Supabase → Authentication → URL Configuration and Flutterwave → Webhooks: add the Worker URL
+   the same way as for Netlify.
+6. **Check after deploy:** `https://<worker-url>/api/health`.
+
+The build copies the values of the project's `.env*` files into the Worker bundle, where they
+act as fallbacks for variables missing in the dashboard. Deploy through Workers Builds, where no
+`.env` files exist, and keep real values in the dashboard only. If you must deploy from your own
+machine, move `.env.local` out of the project first — otherwise its keys, including the
+service-role and Flutterwave secret keys, end up inside the Worker.
+
+To try the exact Worker locally, run `npm run preview` and open http://localhost:8787. It serves
+on port 8787, so set `NEXT_PUBLIC_APP_URL=http://localhost:8787` while testing payment return links.
 
 ## Going live
 

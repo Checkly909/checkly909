@@ -1,0 +1,7 @@
+# Local Cloudflare Workers preview (`npm run preview`) — copy to `.dev.vars` to use.
+# Never put real credentials here or in `.dev.vars`: use `.env.local` (Next.js) instead,
+# and the Cloudflare dashboard for production.
+#
+# Which Next.js environment the local Worker preview loads its .env files for
+# (default is "production").
+NEXTJS_ENV=development
