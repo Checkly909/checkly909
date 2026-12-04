@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuthenticatedUser } from "@/lib/supabase/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { serverError } from "@/lib/api/response";
+import { DEFAULT_QUANTITY_OPTIONS, normalizeQuantityOptions } from "@/lib/catalog/quantity";
 
 const cartItemSchema = z.object({
   product_id: z.string().min(1),
@@ -72,7 +73,7 @@ export async function GET() {
         quantity: Number(row.quantity),
         quantity_options: Array.isArray(prod.quantity_options)
           ? prod.quantity_options.map(Number)
-          : [2, 3, 4, 5, 6],
+          : [...DEFAULT_QUANTITY_OPTIONS],
         form_data: (row.form_data as Record<string, string>) ?? {},
         created_at: row.created_at,
       };
@@ -151,12 +152,9 @@ export async function POST(request: NextRequest) {
         validById.get(item.product_id) ??
         validBySlug.get(item.product_id.replace(/^default-/, ""));
       if (!matched) return null;
-      const allowedQty = Array.isArray(matched.quantity_options)
-        ? matched.quantity_options.map(Number)
-        : [2, 3, 4, 5, 6];
-      const safeQty = allowedQty.includes(item.quantity)
-        ? item.quantity
-        : allowedQty[0] ?? 1;
+      const savedQty = normalizeQuantityOptions(matched.quantity_options);
+      const allowedQty = savedQty.length > 0 ? savedQty : [...DEFAULT_QUANTITY_OPTIONS];
+      const safeQty = allowedQty.includes(item.quantity) ? item.quantity : allowedQty[0];
       if (existingKeys.has(cartItemKey(matched.id, safeQty, item.form_data))) {
         return null;
       }

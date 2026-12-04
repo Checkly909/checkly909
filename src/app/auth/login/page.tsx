@@ -60,7 +60,7 @@ function LoginForm() {
         <div className="space-y-1.5">
           <label
             htmlFor="login-email"
-            className="text-sm font-medium text-[#171717]"
+            className="text-sm font-medium text-ink"
           >
             Email address
           </label>
@@ -72,7 +72,7 @@ function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+            className="field w-full"
           />
         </div>
 
@@ -80,13 +80,13 @@ function LoginForm() {
           <div className="flex items-center justify-between">
             <label
               htmlFor="login-password"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               Password
             </label>
             <Link
               href="/auth/forgot-password"
-              className="text-xs text-[#737373] hover:text-[#171717]"
+              className="text-xs text-ink-soft hover:text-ink"
             >
               Forgot password?
             </Link>
@@ -99,7 +99,7 @@ function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+            className="field w-full"
           />
         </div>
 
@@ -116,19 +116,19 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading || !configured}
-          className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-45 cursor-pointer"
+          className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-ink text-sm font-medium text-white hover:bg-ink-strong disabled:opacity-45 cursor-pointer"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           Sign In
         </button>
 
-        <p className="text-center text-xs text-[#737373] pt-2">
+        <p className="text-center text-xs text-ink-soft pt-2">
           New to Checkly?{" "}
           <Link
             href={`/auth/register${
               nextParam ? `?next=${encodeURIComponent(safeNext)}` : ""
             }`}
-            className="font-medium text-[#171717] hover:underline"
+            className="font-medium text-ink hover:underline"
           >
             Create an account
           </Link>

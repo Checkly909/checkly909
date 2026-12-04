@@ -56,7 +56,7 @@ export function RetryPaymentButton({
         onClick={handlePay}
         disabled={loading}
         data-testid="retry-payment-btn"
-        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60 cursor-pointer"
+        className="btn btn-primary disabled:opacity-60"
       >
         {loading ? (
           <Loader2 className="h-4 w-4 animate-spin" />

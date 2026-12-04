@@ -82,15 +82,15 @@ export default function TrackOrderPage() {
   return (
     <div className="mx-auto max-w-3xl w-full px-4 sm:px-6 py-12 sm:py-16 space-y-8">
       <div className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#737373]">
+        <p className="eyebrow">
           Order Tracking
         </p>
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
+        <h1 className="display text-4xl leading-[1.05] text-ink sm:text-5xl">
           Track your Checkly order
         </h1>
-        <p className="text-sm text-[#737373]">
+        <p className="text-sm text-ink-soft">
           Enter your order reference and email address below, or{" "}
-          <Link href="/dashboard" className="text-[#171717] underline">
+          <Link href="/dashboard" className="text-ink underline">
             sign in to your dashboard
           </Link>{" "}
           to view all orders automatically.
@@ -99,13 +99,13 @@ export default function TrackOrderPage() {
 
       <form
         onSubmit={handleLookup}
-        className="rounded-2xl border border-[#EEEEEE] bg-white p-6 space-y-4"
+        className="panel bg-white p-6 space-y-4"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <label
               htmlFor="order_number"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               Order Reference
             </label>
@@ -115,13 +115,13 @@ export default function TrackOrderPage() {
               value={orderNumber}
               onChange={(e) => setOrderNumber(e.target.value)}
               placeholder="e.g. CHK-20261203-ABC123"
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm font-mono"
+              className="field w-full font-mono"
             />
           </div>
           <div className="space-y-1.5">
             <label
               htmlFor="track_email"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               Email Address
             </label>
@@ -131,7 +131,7 @@ export default function TrackOrderPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field w-full"
             />
           </div>
         </div>
@@ -149,7 +149,7 @@ export default function TrackOrderPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+          className="btn btn-primary w-full disabled:opacity-50"
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -161,14 +161,14 @@ export default function TrackOrderPage() {
       </form>
 
       {result && (
-        <div className="rounded-2xl border border-[#EEEEEE] bg-white p-6 space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#EEEEEE]">
+        <div className="panel bg-white p-6 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-line">
             <div className="space-y-1">
-              <p className="text-xs text-[#737373]">Order Reference</p>
-              <h2 className="text-lg font-semibold font-mono text-[#171717]">
+              <p className="text-xs text-ink-soft">Order Reference</p>
+              <h2 className="text-lg font-semibold font-mono text-ink">
                 {result.order_number}
               </h2>
-              <p className="text-xs text-[#737373]">
+              <p className="text-xs text-ink-soft">
                 Placed {formatDateTime(result.created_at)}
               </p>
             </div>
@@ -179,20 +179,20 @@ export default function TrackOrderPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div className="rounded-xl border border-[#EEEEEE] p-4 space-y-1">
-              <p className="text-xs text-[#737373]">Products</p>
+            <div className="rounded-xl border border-line p-4 space-y-1">
+              <p className="text-xs text-ink-soft">Products</p>
               {result.items.map((item, idx) => (
-                <p key={idx} className="font-medium text-[#171717]">
+                <p key={idx} className="font-medium text-ink">
                   {item.product_name} × {item.quantity}
                 </p>
               ))}
             </div>
-            <div className="rounded-xl border border-[#EEEEEE] p-4 space-y-1">
-              <p className="text-xs text-[#737373]">Total</p>
-              <p className="font-semibold text-[#171717] tabular-nums">
+            <div className="rounded-xl border border-line p-4 space-y-1">
+              <p className="text-xs text-ink-soft">Total</p>
+              <p className="font-semibold text-ink tabular-nums">
                 {formatUsd(result.total_usd)} ({formatNgn(result.total_ngn)})
               </p>
-              <p className="text-xs text-[#737373]">
+              <p className="text-xs text-ink-soft">
                 {result.delivery_option?.name}
               </p>
             </div>
@@ -200,19 +200,19 @@ export default function TrackOrderPage() {
 
           {result.shipping_tracking &&
             result.shipping_tracking.tracking_number && (
-              <div className="rounded-xl bg-[#D9E7FA]/45 border border-[#D9E7FA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-xl bg-sky/45 border border-sky p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
-                  <Truck className="h-5 w-5 text-[#1D437A] shrink-0 mt-0.5" />
+                  <Truck className="h-5 w-5 text-sky-ink shrink-0 mt-0.5" />
                   <div className="text-xs space-y-0.5">
-                    <p className="font-semibold text-[#1D437A]">
+                    <p className="font-semibold text-sky-ink">
                       Shipment Tracking ·{" "}
                       {result.shipping_tracking.carrier || "Courier"}
                     </p>
-                    <p className="font-mono text-[#171717]">
+                    <p className="font-mono text-ink">
                       {result.shipping_tracking.tracking_number}
                     </p>
                     {result.shipping_tracking.estimated_delivery && (
-                      <p className="text-[#1D437A]/80">
+                      <p className="text-sky-ink/80">
                         Est. Delivery:{" "}
                         {result.shipping_tracking.estimated_delivery}
                       </p>
@@ -224,7 +224,7 @@ export default function TrackOrderPage() {
                     href={result.shipping_tracking.tracking_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#D9E7FA] px-3 py-2 text-xs font-medium text-[#1D437A]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-sky px-3 py-2 text-xs font-medium text-sky-ink"
                   >
                     Open Tracking
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -234,22 +234,22 @@ export default function TrackOrderPage() {
             )}
 
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#737373]">
+            <h3 className="eyebrow">
               Status Timeline
             </h3>
-            <ol className="relative border-l border-[#EEEEEE] ml-2 space-y-5 pl-6">
+            <ol className="relative border-l border-line ml-2 space-y-5 pl-6">
               {result.history.map((entry, idx) => (
                 <li key={idx} className="relative">
-                  <span className="absolute -left-[29px] top-1 h-2.5 w-2.5 rounded-full bg-[#171717] ring-4 ring-white" />
-                  <p className="text-sm font-medium text-[#171717]">
+                  <span className="absolute -left-[29px] top-1 h-2.5 w-2.5 rounded-full bg-ink ring-4 ring-white" />
+                  <p className="text-sm font-medium text-ink">
                     {ORDER_STATUS_META[entry.status]?.label || entry.status}
                   </p>
                   {entry.note && (
-                    <p className="text-xs text-[#737373] mt-0.5">
+                    <p className="text-xs text-ink-soft mt-0.5">
                       {entry.note}
                     </p>
                   )}
-                  <p className="text-[11px] text-neutral-400 mt-1">
+                  <p className="text-[11px] text-ink-faint mt-1">
                     {formatDateTime(entry.created_at)}
                   </p>
                 </li>

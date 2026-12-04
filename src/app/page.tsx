@@ -1,278 +1,334 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Building2,
-  FileText,
-  Globe2,
-  Landmark,
-  Receipt,
-  CheckCircle2,
-} from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { getProducts } from "@/lib/data/store";
-import { formatUsd } from "@/lib/currency/converter";
+import { ButtonLink } from "@/components/ui/Button";
+import { SectionHeading } from "@/components/ui/Section";
+import { Reveal } from "@/components/ui/Reveal";
+import { CategoryCard } from "@/components/products/CategoryCard";
+import { CheckDocument } from "@/components/preview/CheckLivePreview";
+import { HeroCheckScene } from "@/components/home/HeroCheckScene";
 import { FaqAccordion } from "@/components/home/FaqAccordion";
-import type { ProductCategory } from "@/types/checkly";
-
-const CATEGORY_ICON: Record<
-  ProductCategory,
-  { icon: React.ComponentType<{ className?: string }>; accent: string }
-> = {
-  personal_single: {
-    icon: FileText,
-    accent: "bg-[#DCEFE8] text-[#14533D]",
-  },
-  business_checks: {
-    icon: Building2,
-    accent: "bg-[#D9E7FA] text-[#1D437A]",
-  },
-  cashiers_checks: {
-    icon: Landmark,
-    accent: "bg-[#FBF5E6] text-[#7A5B1A]",
-  },
-  bill_pay_checks: {
-    icon: Receipt,
-    accent: "bg-[#E9DFF5] text-[#4C2D73]",
-  },
-};
+import {
+  Blob,
+  EnvelopeIllustration,
+  FxIllustration,
+  ShieldIllustration,
+  SpotIcon,
+  Wave,
+  type SpotIconKind,
+  type Tone,
+} from "@/components/illustrations/shapes";
+import { CHECK_SAMPLE_DATA } from "@/lib/catalog/checkLayouts";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+const PROMISES = [
+  "Live preview before you order",
+  "Tracked international delivery",
+  "Secure payment via Flutterwave",
+];
+
+const STEPS: { icon: SpotIconKind; tone: Tone; title: string; desc: string }[] = [
+  {
+    icon: "pick",
+    tone: "mint",
+    title: "Pick your check",
+    desc: "Start with Personal, Business, Cashier's or Bill Pay checks. Each type has its own short form.",
+  },
+  {
+    icon: "details",
+    tone: "sky",
+    title: "Tell us what to print",
+    desc: "Enter the details for your check. Your preview updates with every keystroke.",
+  },
+  {
+    icon: "preview",
+    tone: "gold",
+    title: "Choose quantity & delivery",
+    desc: "Decide how many checks you need and pick a delivery option for your address in the US, Canada or UK.",
+  },
+  {
+    icon: "deliver",
+    tone: "lavender",
+    title: "Pay and follow it home",
+    desc: "See the total in USD and Naira, pay securely, then track your order until it arrives.",
+  },
+];
+
+const DESTINATIONS = [
+  { code: "USA", name: "United States", detail: "All 50 states · ZIP code validation" },
+  { code: "CAN", name: "Canada", detail: "All provinces & territories · Postal code support" },
+  { code: "UK", name: "United Kingdom", detail: "England, Scotland, Wales & NI · Postcode support" },
+];
 
 export default async function HomePage() {
   const { products } = await getProducts({ includeInactive: false });
 
   return (
-    <div className="bg-white">
-      {/* Hero section */}
-      <section className="border-b border-[#EEEEEE]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16 sm:py-24">
-          <div className="max-w-2xl space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#DCEFE8]/70 px-3 py-1 text-xs font-medium text-[#14533D]">
-              <Globe2 className="h-3.5 w-3.5" />
-              International delivery to USA, Canada &amp; UK
-            </span>
-            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-[#171717] leading-[1.15]">
-              Check ordering made simple, transparent, and trackable.
+    <div className="clip-x">
+      {/* ---------------------------------------------------------------- Hero */}
+      <section className="relative">
+        <Blob tone="mint" shape={2} className="-left-48 -top-24 h-[36rem] w-[36rem] opacity-70 blur-3xl" />
+        <Blob tone="lavender" shape={0} className="-right-40 top-32 h-[30rem] w-[30rem] opacity-60 blur-3xl" />
+
+        <div className="container-page relative grid gap-10 pb-14 pt-10 sm:pt-16 lg:grid-cols-12 lg:items-center lg:gap-6 lg:pb-20">
+          <div className="space-y-6 lg:col-span-6">
+            <p className="eyebrow">International check ordering</p>
+            <h1 className="display text-balance text-[2.9rem] leading-[1.02] text-ink sm:text-6xl lg:text-[4.4rem]">
+              Order checks online, <em className="text-mint-ink">from anywhere</em>.
             </h1>
-            <p className="text-base sm:text-lg text-[#737373] leading-relaxed max-w-xl">
-              Choose your check format, verify your details with an instant live
-              preview, and arrange tracked delivery to the USA, Canada, or the
-              United Kingdom.
+            <p className="max-w-lg text-pretty text-lg leading-relaxed text-ink-soft">
+              Customize a personal, business, cashier&rsquo;s or bill pay check, check every
+              detail on a live preview, then pay in Naira. We print and deliver to the United
+              States, Canada and the United Kingdom, tracked all the way.
             </p>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
-              <Link
-                href="#products"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] px-6 py-3.5 text-sm font-medium text-white hover:bg-neutral-800 transition-colors"
-              >
-                Explore Products
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/track"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#EEEEEE] bg-white px-6 py-3.5 text-sm font-medium text-[#171717] hover:bg-neutral-50 transition-colors"
-              >
-                Track Order
-              </Link>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <ButtonLink href="/products" size="lg" className="btn-arrow">
+                Customize Your Check
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </ButtonLink>
+              <ButtonLink href="/track" variant="secondary" size="lg">
+                Track an order
+              </ButtonLink>
             </div>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2.5 pt-1 text-sm text-ink-soft">
+              {PROMISES.map((promise) => (
+                <li key={promise} className="inline-flex items-center gap-2">
+                  <span
+                    className="grid h-5 w-5 place-items-center rounded-full bg-mint text-mint-ink"
+                    aria-hidden="true"
+                  >
+                    <Check className="h-3 w-3" strokeWidth={3} />
+                  </span>
+                  {promise}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="lg:col-span-6">
+            <HeroCheckScene />
           </div>
         </div>
       </section>
 
-      {/* Product Selection */}
-      <section id="products" className="py-16 sm:py-20 border-b border-[#EEEEEE]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#737373]">
-                Our Services
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
-                Select a check product
-              </h2>
-            </div>
-            <p className="text-sm text-[#737373] max-w-md">
-              Each product includes its own guided information form and live
-              informational preview.
-            </p>
-          </div>
-
-          {products.length === 0 ? (
-            <div className="rounded-2xl border border-[#EEEEEE] bg-white p-10 text-center space-y-2">
-              <p className="text-sm font-medium text-[#171717]">
-                Products are temporarily unavailable
-              </p>
-              <p className="text-sm text-[#737373]">
-                Please check back shortly.
-              </p>
-            </div>
-          ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {products.map((product) => {
-              const style =
-                CATEGORY_ICON[product.category] ?? CATEGORY_ICON.personal_single;
-              const Icon = style.icon;
-              return (
-                <div
-                  key={product.slug}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#EEEEEE] bg-white p-6 transition-all hover:border-neutral-300 hover:shadow-sm"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${style.accent}`}
-                      >
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <span className="text-xs font-medium text-[#737373] tabular-nums">
-                        From {formatUsd(product.price_usd)}
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      <h3 className="text-base font-semibold text-[#171717]">
-                        {product.name}
-                      </h3>
-                      <p className="text-sm text-[#737373] leading-relaxed">
-                        {product.short_description}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-6 mt-6 border-t border-[#EEEEEE]">
-                    <Link
-                      href={`/products/${product.slug}`}
-                      className="inline-flex w-full items-center justify-between rounded-xl border border-[#EEEEEE] bg-white px-4 py-2.5 text-sm font-medium text-[#171717] group-hover:bg-[#171717] group-hover:text-white group-hover:border-[#171717] transition-colors"
-                    >
-                      Select Product
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          )}
+      {/* ----------------------------------------------------------- Check types */}
+      <section id="products" className="relative pb-6 pt-4 sm:pb-12 sm:pt-8">
+        <div className="container-page flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <SectionHeading
+            eyebrow="Check types"
+            title={
+              <>
+                Pick the check
+                <br className="hidden sm:block" /> that fits the task
+              </>
+            }
+            lede="Each check type has its own short form and its own live preview, so what you see is what gets printed."
+          />
+          <ButtonLink href="/products" variant="ghost" className="btn-arrow shrink-0 self-start sm:self-auto">
+            All checks
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </ButtonLink>
         </div>
-      </section>
 
-      {/* How It Works */}
-      <section className="py-16 sm:py-20 border-b border-[#EEEEEE]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="space-y-2 mb-10">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#737373]">
-              How It Works
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
-              From details to doorstep in three steps
-            </h2>
+        {products.length === 0 ? (
+          <div className="container-page mt-10">
+            <div className="panel p-10 text-center">
+              <p className="text-sm font-medium text-ink">Checks are temporarily unavailable</p>
+              <p className="mt-1 text-sm text-ink-soft">Please check back shortly.</p>
+            </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                step: "01",
-                badge: "bg-[#DCEFE8] text-[#14533D]",
-                title: "Enter details & preview live",
-                desc: "Select a check category, fill in the structured fields, and verify your layout immediately with the live informational preview.",
-              },
-              {
-                step: "02",
-                badge: "bg-[#D9E7FA] text-[#1D437A]",
-                title: "Choose delivery & review NGN total",
-                desc: "Enter a USA, Canada, or UK delivery address, pick your preferred delivery timeframe, and review the transparent USD-to-NGN total.",
-              },
-              {
-                step: "03",
-                badge: "bg-[#E9DFF5] text-[#4C2D73]",
-                title: "Pay via Flutterwave & track progress",
-                desc: "Complete payment securely, receive your Checkly order reference, and monitor every preparation and dispatch update from your dashboard.",
-              },
-            ].map((item) => (
-              <div key={item.step} className="space-y-3">
-                <span
-                  className={`inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-xs font-semibold tabular-nums ${item.badge}`}
-                >
-                  {item.step}
-                </span>
-                <h3 className="text-base font-semibold text-[#171717]">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-[#737373] leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
+        ) : (
+          <div className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-6 pt-2 sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
+            {products.map((product, index) => (
+              <Reveal
+                key={product.slug}
+                delay={index * 70}
+                className="w-[82%] shrink-0 snap-center sm:w-auto"
+              >
+                <CategoryCard product={product} index={index} className="h-full" />
+              </Reveal>
             ))}
           </div>
-        </div>
+        )}
       </section>
 
-      {/* Supported Destinations */}
-      <section className="py-16 sm:py-20 border-b border-[#EEEEEE]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#737373]">
-                Destinations
-              </p>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
-                Supported delivery countries
-              </h2>
-              <p className="text-sm text-[#737373] leading-relaxed pt-1">
-                Address fields, postal validation, and delivery timeframes
-                automatically adapt to your destination country at checkout.
-              </p>
-            </div>
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {[
-                {
-                  code: "USA",
-                  name: "United States",
-                  detail: "All 50 states · ZIP code validation",
-                },
-                {
-                  code: "CAN",
-                  name: "Canada",
-                  detail: "All provinces & territories · Postal code support",
-                },
-                {
-                  code: "UK",
-                  name: "United Kingdom",
-                  detail: "England, Scotland, Wales & NI · Postcode support",
-                },
-              ].map((dest) => (
-                <div
-                  key={dest.code}
-                  className="rounded-2xl border border-[#EEEEEE] bg-white p-5 space-y-2.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold tracking-wider text-[#171717] bg-neutral-100 px-2 py-0.5 rounded-md">
-                      {dest.code}
+      {/* ---------------------------------------------------------- How it works */}
+      <Wave />
+      <section className="relative overflow-hidden bg-canvas pb-20 pt-6 sm:pb-24 sm:pt-10">
+        <Blob tone="white" shape={1} className="-right-24 top-10 h-72 w-72 opacity-60 blur-3xl" />
+        <div className="container-page relative">
+          <SectionHeading
+            align="center"
+            eyebrow="How it works"
+            title="From details to doorstep"
+            lede="Four short steps, no paperwork and no guesswork."
+          />
+
+          <ol className="mt-14 grid gap-10 space-y-0 sm:mt-16 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            {STEPS.map((step, index) => (
+              <li
+                key={step.title}
+                className={cn(
+                  "relative",
+                  // Alternate the baseline so the row reads as a journey rather than a grid.
+                  index % 2 === 1 && "lg:mt-14"
+                )}
+              >
+                <Reveal delay={index * 80}>
+                  <div className="flex items-start gap-4">
+                    <SpotIcon kind={step.icon} tone={step.tone} shape={(index % 3) as 0 | 1 | 2} />
+                    <span
+                      className="display mt-1.5 text-[2.75rem] leading-none text-ink/20"
+                      aria-hidden="true"
+                    >
+                      0{index + 1}
                     </span>
-                    <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                   </div>
-                  <h3 className="text-sm font-semibold text-[#171717]">
-                    {dest.name}
-                  </h3>
-                  <p className="text-xs text-[#737373] leading-relaxed">
-                    {dest.detail}
+                  <h3 className="mt-5 text-xl font-semibold tracking-tight text-ink">{step.title}</h3>
+                  <p className="mt-2 max-w-xs text-pretty text-sm leading-relaxed text-ink-soft">
+                    {step.desc}
+                  </p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <Wave className="absolute inset-x-0 bottom-0 text-white" />
+      </section>
+
+      {/* --------------------------------------------------------------- Features */}
+      <section className="container-page pt-16 sm:pt-20">
+        <SectionHeading
+          eyebrow="Why Checkly"
+          title={
+            <>
+              Thoughtful
+              <br className="hidden sm:block" /> at every step
+            </>
+          }
+          lede="The small details make ordering checks from abroad feel close to home."
+        />
+
+        <div className="mt-12 grid gap-5 lg:mt-14 lg:grid-cols-12">
+          <Reveal className="lg:col-span-7">
+            <article className="panel panel-sheet h-full overflow-hidden p-6 sm:p-8">
+              <div className="grid h-full gap-6 sm:grid-cols-2 sm:gap-4">
+                <div className="self-center">
+                  <p className="eyebrow">Live preview</p>
+                  <h3 className="display mt-3 text-3xl text-ink">See it before you print it</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-soft sm:text-[15px]">
+                    Type your details and watch a realistic check update as you go: name, payee,
+                    amount in figures and words, date and memo, exactly where they will be printed.
                   </p>
                 </div>
-              ))}
+                <div className="preview-mat -mr-10 flex items-center p-4 sm:-mr-12 sm:p-5">
+                  <div className="check-scaler w-full min-w-[17rem] rotate-[2deg] [--check-shadow:var(--shadow-paper)]">
+                    <CheckDocument
+                      layout="personal-single"
+                      formData={CHECK_SAMPLE_DATA["personal-single"]}
+                      decorative
+                    />
+                  </div>
+                </div>
+              </div>
+            </article>
+          </Reveal>
+
+          <Reveal delay={80} className="lg:col-span-5">
+            <article className="panel h-full overflow-hidden bg-canvas">
+              <FxIllustration className="mx-auto h-52 w-full max-w-sm px-4 pt-6" />
+              <div className="p-6 pt-4 sm:p-8 sm:pt-4">
+                <p className="eyebrow">Pricing</p>
+                <h3 className="display mt-3 text-3xl text-ink">Priced in USD, paid in Naira</h3>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft sm:text-[15px]">
+                  Every price is shown in US dollars and converted to Naira at the current rate.
+                  You see both figures before you pay.
+                </p>
+              </div>
+            </article>
+          </Reveal>
+
+          <Reveal className="lg:col-span-5">
+            <article className="panel h-full overflow-hidden bg-sky/40">
+              <EnvelopeIllustration className="mx-auto h-52 w-full max-w-sm px-4 pt-6" />
+              <div className="p-6 pt-4 sm:p-8 sm:pt-4">
+                <p className="eyebrow">Delivery</p>
+                <h3 className="display mt-3 text-3xl text-ink">Delivered, then tracked</h3>
+                <p className="mt-3 text-sm leading-relaxed text-ink-soft sm:text-[15px]">
+                  Choose the delivery option that suits you and follow your order from printing to
+                  your doorstep in the US, Canada or the UK.
+                </p>
+              </div>
+            </article>
+          </Reveal>
+
+          <Reveal delay={80} className="lg:col-span-7">
+            <article className="panel h-full overflow-hidden bg-mint/40 p-6 sm:p-8">
+              <div className="grid h-full items-center gap-6 sm:grid-cols-2">
+                <ShieldIllustration className="mx-auto h-56 w-full max-w-xs" />
+                <div className="self-center">
+                  <p className="eyebrow">Payments</p>
+                  <h3 className="display mt-3 text-3xl text-ink">Confirmed, never assumed</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-soft sm:text-[15px]">
+                    Payments are handled by Flutterwave and verified by our servers before an
+                    order is marked as paid. Your card details never touch Checkly.
+                  </p>
+                </div>
+              </div>
+            </article>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ----------------------------------------------------------- Destinations */}
+      <section className="container-page py-16 sm:py-24">
+        <div className="panel relative overflow-hidden bg-canvas p-6 sm:p-10 lg:p-14">
+          <Blob tone="gold" shape={2} className="-right-16 -top-20 h-72 w-72 opacity-70 blur-3xl" />
+          <div className="relative grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-8">
+            <div className="lg:col-span-5">
+              <SectionHeading
+                eyebrow="Where we deliver"
+                title="Three countries, one checkout"
+                lede="Address fields, postal validation and delivery options adapt to your destination automatically."
+              />
             </div>
+            <ul className="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+              {DESTINATIONS.map((destination) => (
+                <li
+                  key={destination.code}
+                  className="rounded-[2rem_0.75rem_2rem_0.75rem] border-[1.5px] border-dashed border-ink/25 bg-white p-5 transition-transform duration-300 hover:-translate-y-1"
+                >
+                  <span className="check-mono text-xs font-semibold tracking-[0.22em] text-ink-soft">
+                    {destination.code}
+                  </span>
+                  <p className="display mt-2 text-2xl text-ink">{destination.name}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-ink-soft">{destination.detail}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <div className="space-y-2 mb-8">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#737373]">
-              FAQ
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
-              Common questions
-            </h2>
+      {/* ------------------------------------------------------------------- FAQ */}
+      <section className="container-page pb-20 sm:pb-28">
+        <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="space-y-5 lg:col-span-5">
+            <SectionHeading
+              eyebrow="FAQ"
+              title="Questions, answered"
+              lede="Everything about delivery, pricing and what arrives in the box."
+            />
+            <Link href="/contact" className="link-underline inline-flex items-center gap-2 text-sm font-semibold text-ink">
+              Contact support
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
-          <FaqAccordion />
+          <div className="lg:col-span-7">
+            <FaqAccordion />
+          </div>
         </div>
       </section>
     </div>

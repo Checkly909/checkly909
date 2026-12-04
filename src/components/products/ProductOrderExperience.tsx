@@ -1,39 +1,211 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronDown,
-  ChevronUp,
-  Eye,
-  RotateCcw,
-  ShoppingBag,
-  AlertCircle,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Eye, RotateCcw, ShoppingBag } from "lucide-react";
 import { CheckLivePreview } from "@/components/preview/CheckLivePreview";
+import { OrderSteps } from "@/components/orders/OrderSteps";
 import { useCart } from "@/components/providers/CartProvider";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Fieldset, FormField, fieldClass } from "@/components/ui/Field";
 import { formatUsd, roundUsd } from "@/lib/currency/converter";
+import { MAX_QUANTITY_CHIPS, defaultQuantity, quantityLabel } from "@/lib/catalog/quantity";
 import { validateProductForm } from "@/lib/validation/forms";
 import type { Product, ProductFormField } from "@/types/checkly";
+import { cn } from "@/lib/utils";
 
 interface ProductOrderExperienceProps {
   product: Product;
   allProducts: Product[];
 }
 
-export function ProductOrderExperience({
-  product,
-  allProducts,
-}: ProductOrderExperienceProps) {
+const FORM_ID = "check-order-form";
+const WIDE_FIELD_KEYS = ["address", "city", "region", "street"];
+
+/** Quantity as chips (or a dropdown when the admin allows many values). */
+function QuantityPicker({
+  options,
+  value,
+  unitPrice,
+  error,
+  onChange,
+}: {
+  options: number[];
+  value: number;
+  unitPrice: number;
+  error?: string;
+  onChange: (quantity: number) => void;
+}) {
+  const label = quantityLabel(options);
+  const describe = (quantity: number) =>
+    `${quantity} ${quantity === 1 ? "check" : "checks"} — ${formatUsd(roundUsd(unitPrice * quantity))}`;
+
+  if (options.length > MAX_QUANTITY_CHIPS) {
+    return (
+      <FormField id="field-quantity" label={label} error={error} required>
+        <select
+          id="field-quantity"
+          name="quantity"
+          value={value}
+          onChange={(event) => onChange(Number(event.target.value))}
+          className={fieldClass()}
+        >
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {describe(option)}
+            </option>
+          ))}
+        </select>
+      </FormField>
+    );
+  }
+
+  return (
+    <div data-invalid={error ? "true" : undefined}>
+      <p id="field-quantity-label" className="text-sm font-medium text-ink">
+        {label}
+        <span className="ml-0.5 text-ink-faint" aria-hidden="true">
+          {" "}
+          *
+        </span>
+      </p>
+      <div
+        id="field-quantity"
+        role="radiogroup"
+        aria-labelledby="field-quantity-label"
+        aria-describedby={error ? "field-quantity-error" : "field-quantity-hint"}
+        className="mt-2 flex flex-wrap gap-2"
+      >
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={option === value}
+            data-testid={`quantity-${option}`}
+            onClick={() => onChange(option)}
+            className="choice tabular min-w-[3.25rem] px-4"
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+      {error ? (
+        <p id="field-quantity-error" role="alert" className="mt-2 text-xs font-medium text-red-600">
+          {error}
+        </p>
+      ) : (
+        <p id="field-quantity-hint" className="mt-2 text-xs leading-relaxed text-ink-soft">
+          {formatUsd(unitPrice)} per check
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One question from the admin-defined form, wired to the live preview. */
+function DetailField({
+  field,
+  value,
+  error,
+  wide,
+  onChange,
+  onFocus,
+}: {
+  field: ProductFormField;
+  value: string;
+  error?: string;
+  wide: boolean;
+  onChange: (value: string) => void;
+  onFocus: () => void;
+}) {
+  const inputId = `field-${field.field_key}`;
+  const invalid = Boolean(error);
+
+  return (
+    <FormField
+      id={inputId}
+      label={field.label}
+      hint={field.helper_text ?? undefined}
+      error={error}
+      required={field.is_required}
+      optional={!field.is_required}
+      className={cn(wide && "sm:col-span-2")}
+    >
+      {field.field_type === "select" ? (
+        <select
+          id={inputId}
+          name={field.field_key}
+          value={value}
+          onFocus={onFocus}
+          onChange={(event) => onChange(event.target.value)}
+          aria-invalid={invalid}
+          className={fieldClass()}
+        >
+          <option value="">Select an option</option>
+          {(field.options ?? []).map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </select>
+      ) : field.field_type === "textarea" ? (
+        <textarea
+          id={inputId}
+          name={field.field_key}
+          rows={3}
+          value={value}
+          placeholder={field.placeholder ?? undefined}
+          onFocus={onFocus}
+          onChange={(event) => onChange(event.target.value)}
+          aria-invalid={invalid}
+          className={fieldClass()}
+        />
+      ) : (
+        <div className="relative">
+          {field.field_type === "currency" && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ink-soft"
+            >
+              $
+            </span>
+          )}
+          <input
+            id={inputId}
+            name={field.field_key}
+            type={field.field_type === "date" ? "date" : "text"}
+            inputMode={
+              field.field_type === "currency" || field.field_type === "number" ? "decimal" : "text"
+            }
+            value={value}
+            placeholder={field.placeholder ?? undefined}
+            onFocus={onFocus}
+            onChange={(event) => onChange(event.target.value)}
+            aria-invalid={invalid}
+            className={fieldClass(
+              cn(
+                field.field_type === "currency" && "pl-8 tabular-nums",
+                field.field_type === "number" && "tabular-nums"
+              )
+            )}
+          />
+        </div>
+      )}
+    </FormField>
+  );
+}
+
+export function ProductOrderExperience({ product, allProducts }: ProductOrderExperienceProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const editCartId = searchParams.get("edit");
   const { items, addItem, updateItem, notify } = useCart();
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const draftKey = `checkly_draft_${product.slug}`;
+  const quantityOptions = product.quantity_options;
 
   const [quantity, setQuantity] = useState<number>(() => {
     if (editCartId) {
@@ -49,7 +221,7 @@ export function ProductOrderExperience({
           const parsed = JSON.parse(raw) as { quantity?: number };
           if (
             typeof parsed.quantity === "number" &&
-            product.quantity_options.includes(parsed.quantity)
+            quantityOptions.includes(parsed.quantity)
           ) {
             return parsed.quantity;
           }
@@ -58,7 +230,7 @@ export function ProductOrderExperience({
         // ignore
       }
     }
-    return product.quantity_options[0] ?? 2;
+    return defaultQuantity(quantityOptions);
   });
 
   const [formData, setFormData] = useState<Record<string, string>>(() => {
@@ -72,9 +244,7 @@ export function ProductOrderExperience({
       try {
         const raw = window.sessionStorage.getItem(draftKey);
         if (raw) {
-          const parsed = JSON.parse(raw) as {
-            formData?: Record<string, string>;
-          };
+          const parsed = JSON.parse(raw) as { formData?: Record<string, string> };
           if (parsed.formData && typeof parsed.formData === "object") {
             return parsed.formData;
           }
@@ -88,15 +258,14 @@ export function ProductOrderExperience({
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [mobilePreviewOpen, setMobilePreviewOpen] = useState(true);
+  /** The printable area the customer is typing into, lit up on the check. */
+  const [activeSlot, setActiveSlot] = useState<string | null>(null);
 
   // Persist draft in sessionStorage on every edit so Back navigation never loses input
   useEffect(() => {
     if (editCartId || typeof window === "undefined") return;
     try {
-      window.sessionStorage.setItem(
-        draftKey,
-        JSON.stringify({ quantity, formData })
-      );
+      window.sessionStorage.setItem(draftKey, JSON.stringify({ quantity, formData }));
     } catch {
       // Ignore quota issues
     }
@@ -120,6 +289,7 @@ export function ProductOrderExperience({
     () => roundUsd(product.price_usd * quantity),
     [product.price_usd, quantity]
   );
+  const quantityText = quantityLabel(quantityOptions);
 
   const handleFieldChange = (fieldKey: string, value: string) => {
     setFormData((prev) => ({ ...prev, [fieldKey]: value }));
@@ -134,8 +304,9 @@ export function ProductOrderExperience({
 
   const handleReset = () => {
     setFormData({});
-    setQuantity(product.quantity_options[0] ?? 2);
+    setQuantity(defaultQuantity(quantityOptions));
     setErrors({});
+    setActiveSlot(null);
     if (typeof window !== "undefined") {
       window.sessionStorage.removeItem(draftKey);
     }
@@ -171,7 +342,7 @@ export function ProductOrderExperience({
       preview_layout: product.preview_layout,
       unit_price_usd: product.price_usd,
       quantity,
-      quantity_options: product.quantity_options,
+      quantity_options: quantityOptions,
       form_data: formData,
     });
 
@@ -181,34 +352,43 @@ export function ProductOrderExperience({
     router.push("/cart");
   };
 
+  const showMobilePreview = () => {
+    setMobilePreviewOpen(true);
+    requestAnimationFrame(() => {
+      previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  const actionLabel = editCartId ? "Save Changes" : "Add to Cart";
+
   return (
-    <div className="bg-white pb-28 lg:pb-16">
-      {/* Top category tab bar (checkethical-inspired quick format switcher) */}
-      <div className="border-b border-[#EEEEEE] bg-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+    <div className="pb-28 lg:pb-16">
+      {/* Step 1: switch between check types without leaving the page */}
+      <div className="border-b border-line bg-white/80">
+        <div className="container-page flex items-center justify-between gap-4 py-3">
           <Link
             href="/products"
-            className="inline-flex items-center gap-1.5 text-sm text-[#737373] hover:text-[#171717] shrink-0"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-1 py-1 text-sm text-ink-soft transition-colors hover:text-ink"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">All Products</span>
-            <span className="sm:hidden">Back</span>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">All checks</span>
+            <span className="sr-only sm:hidden">Back to all checks</span>
           </Link>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {allProducts.map((p) => {
-              const active = p.slug === product.slug;
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+            {allProducts.map((candidate) => {
+              const active = candidate.slug === product.slug;
               return (
                 <Link
-                  key={p.slug}
-                  href={`/products/${p.slug}`}
-                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-[#171717] text-white"
-                      : "text-[#737373] hover:bg-neutral-100 hover:text-[#171717]"
-                  }`}
+                  key={candidate.slug}
+                  href={`/products/${candidate.slug}`}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "choice whitespace-nowrap px-3.5 text-xs sm:px-4 sm:text-sm",
+                    !active && "border-transparent text-ink-soft hover:border-line"
+                  )}
                 >
-                  {p.name}
+                  {candidate.name}
                 </Link>
               );
             })}
@@ -216,304 +396,171 @@ export function ProductOrderExperience({
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 pt-8">
-        {/* Heading & Instructions */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#EEEEEE]">
-          <div className="space-y-1.5 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
+      <div className="container-page pt-7 sm:pt-9">
+        <OrderSteps current={["details", "preview", "quantity"]} />
+
+        <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2.5">
+            <p className="eyebrow">Customize Your Check</p>
+            <h1 className="display text-balance text-4xl leading-[1.05] text-ink sm:text-5xl">
               {product.name}
             </h1>
-            <p className="text-sm text-[#737373] leading-relaxed">
+            <p className="max-w-2xl text-pretty text-sm leading-relaxed text-ink-soft sm:text-base">
               {product.instructions || product.short_description}
             </p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#EEEEEE] px-3 py-2 text-xs font-medium text-[#737373] hover:text-[#171717] hover:bg-neutral-50 transition-colors"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset
-            </button>
-          </div>
+          <Button variant="ghost" size="sm" onClick={handleReset} className="shrink-0 self-start sm:self-auto">
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Reset
+          </Button>
         </div>
 
-        {/* Mobile collapsible live preview */}
-        <div className="lg:hidden mt-6">
+        {/* Phone: the check folds away while typing, one tap brings it back */}
+        <div ref={previewRef} className="mt-6 scroll-mt-24 lg:hidden">
           <button
             type="button"
             onClick={() => setMobilePreviewOpen((prev) => !prev)}
-            className="w-full flex items-center justify-between rounded-xl border border-[#EEEEEE] bg-neutral-50/70 px-4 py-3 text-sm font-medium text-[#171717]"
             aria-expanded={mobilePreviewOpen}
+            aria-controls="mobile-live-preview"
+            className="flex w-full items-center justify-between rounded-2xl border border-line bg-canvas px-4 py-3 text-sm font-semibold text-ink"
           >
             <span className="inline-flex items-center gap-2">
-              <Eye className="h-4 w-4 text-[#737373]" />
-              Live Informational Preview
+              <Eye className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+              Live preview
             </span>
-            {mobilePreviewOpen ? (
-              <ChevronUp className="h-4 w-4 text-[#737373]" />
-            ) : (
-              <ChevronDown className="h-4 w-4 text-[#737373]" />
-            )}
+            <ChevronDown
+              className={cn("h-4 w-4 text-ink-soft transition-transform", mobilePreviewOpen && "rotate-180")}
+              aria-hidden="true"
+            />
           </button>
           {mobilePreviewOpen && (
-            <div className="mt-3">
+            <div id="mobile-live-preview" className="mt-3">
               <CheckLivePreview
                 layout={product.preview_layout}
                 productName={product.name}
                 quantity={quantity}
                 formData={formData}
                 fields={product.fields}
+                activeSlot={activeSlot}
                 compact
+                zoomable
               />
             </div>
           )}
         </div>
 
-        {/* Desktop split layout: Form left, sticky Live Preview right */}
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-          <form
-            onSubmit={handleSubmit}
-            noValidate
-            className="lg:col-span-6 space-y-8"
-          >
-            {/* Quantity Selector */}
-            <div className="rounded-2xl border border-[#EEEEEE] p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="field-quantity"
-                  className="text-sm font-semibold text-[#171717]"
-                >
-                  Quantity
-                </label>
-                <span className="text-xs text-[#737373] tabular-nums">
-                  {formatUsd(product.price_usd)} per unit
-                </span>
-              </div>
-              <select
-                id="field-quantity"
-                name="quantity"
-                value={quantity}
-                onChange={(e) => setQuantity(Number(e.target.value))}
-                className="w-full h-11 rounded-xl border border-[#EEEEEE] bg-white px-3.5 text-sm text-[#171717] focus:border-[#171717]"
+        {/* Desktop: the form on the left, the check pinned on the right */}
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="space-y-5 lg:col-span-6">
+            {sections.map(([sectionName, sectionFields], index) => (
+              <Fieldset
+                key={sectionName}
+                title={sectionName}
+                step={`0${index + 1}`}
+                description="These details are printed on your check."
               >
-                {product.quantity_options.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt} {opt === 1 ? "Check" : "Checks"} —{" "}
-                    {formatUsd(roundUsd(product.price_usd * opt))}
-                  </option>
-                ))}
-              </select>
-              {errors.quantity && (
-                <p className="text-xs text-red-600 flex items-center gap-1">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  {errors.quantity}
-                </p>
-              )}
-            </div>
-
-            {/* Dynamic field sections */}
-            {sections.map(([sectionName, sectionFields]) => (
-              <fieldset key={sectionName} className="space-y-4">
-                <legend className="text-xs font-semibold uppercase tracking-wider text-[#737373] pb-2 border-b border-[#EEEEEE] w-full">
-                  {sectionName}
-                </legend>
-                <div className="space-y-4">
-                  {sectionFields.map((field) => {
-                    const value = formData[field.field_key] ?? "";
-                    const errorMsg = errors[field.field_key];
-                    const inputId = `field-${field.field_key}`;
-
-                    return (
-                      <div key={field.field_key} className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <label
-                            htmlFor={inputId}
-                            className="text-sm font-medium text-[#171717]"
-                          >
-                            {field.label}
-                          </label>
-                          <span className="text-[11px] text-[#737373]">
-                            {field.is_required ? "Required" : "Optional"}
-                          </span>
-                        </div>
-
-                        {field.field_type === "select" ? (
-                          <select
-                            id={inputId}
-                            name={field.field_key}
-                            value={value}
-                            onChange={(e) =>
-                              handleFieldChange(field.field_key, e.target.value)
-                            }
-                            aria-invalid={Boolean(errorMsg)}
-                            className={`w-full h-11 rounded-xl border px-3.5 text-sm bg-white text-[#171717] ${
-                              errorMsg
-                                ? "border-red-400"
-                                : "border-[#EEEEEE] focus:border-[#171717]"
-                            }`}
-                          >
-                            <option value="">Select an option</option>
-                            {(field.options ?? []).map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt}
-                              </option>
-                            ))}
-                          </select>
-                        ) : field.field_type === "textarea" ? (
-                          <textarea
-                            id={inputId}
-                            name={field.field_key}
-                            rows={3}
-                            value={value}
-                            placeholder={field.placeholder}
-                            onChange={(e) =>
-                              handleFieldChange(field.field_key, e.target.value)
-                            }
-                            aria-invalid={Boolean(errorMsg)}
-                            className={`w-full rounded-xl border px-3.5 py-2.5 text-sm bg-white text-[#171717] placeholder:text-neutral-400 ${
-                              errorMsg
-                                ? "border-red-400"
-                                : "border-[#EEEEEE] focus:border-[#171717]"
-                            }`}
-                          />
-                        ) : (
-                          <div className="relative">
-                            {field.field_type === "currency" && (
-                              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#737373]">
-                                $
-                              </span>
-                            )}
-                            <input
-                              id={inputId}
-                              name={field.field_key}
-                              type={
-                                field.field_type === "date"
-                                  ? "date"
-                                  : "text"
-                              }
-                              inputMode={
-                                field.field_type === "currency"
-                                  ? "decimal"
-                                  : field.field_type === "number"
-                                  ? "numeric"
-                                  : "text"
-                              }
-                              value={value}
-                              placeholder={field.placeholder}
-                              onChange={(e) =>
-                                handleFieldChange(
-                                  field.field_key,
-                                  e.target.value
-                                )
-                              }
-                              aria-invalid={Boolean(errorMsg)}
-                              className={`w-full h-11 rounded-xl border text-sm bg-white text-[#171717] placeholder:text-neutral-400 ${
-                                field.field_type === "currency"
-                                  ? "pl-8 pr-3.5 tabular-nums"
-                                  : "px-3.5"
-                              } ${
-                                errorMsg
-                                  ? "border-red-400"
-                                  : "border-[#EEEEEE] focus:border-[#171717]"
-                              }`}
-                            />
-                          </div>
-                        )}
-
-                        {errorMsg ? (
-                          <p
-                            role="alert"
-                            className="text-xs text-red-600 flex items-center gap-1"
-                          >
-                            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                            {errorMsg}
-                          </p>
-                        ) : (
-                          field.helper_text && (
-                            <p className="text-xs text-[#737373]">
-                              {field.helper_text}
-                            </p>
-                          )
-                        )}
-                      </div>
-                    );
-                  })}
+                <div className="grid gap-5 sm:grid-cols-2">
+                  {sectionFields.map((field) => (
+                    <DetailField
+                      key={field.field_key}
+                      field={field}
+                      value={formData[field.field_key] ?? ""}
+                      error={errors[field.field_key]}
+                      wide={
+                        field.field_type === "textarea" ||
+                        field.field_type === "address" ||
+                        WIDE_FIELD_KEYS.some((part) => field.field_key.includes(part))
+                      }
+                      onChange={(value) => handleFieldChange(field.field_key, value)}
+                      onFocus={() => setActiveSlot(field.preview_slot || null)}
+                    />
+                  ))}
                 </div>
-              </fieldset>
+              </Fieldset>
             ))}
 
-            {/* Desktop Back / Continue buttons */}
-            <div className="hidden lg:flex items-center justify-between pt-4 border-t border-[#EEEEEE]">
-              <Link
-                href="/products"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#EEEEEE] px-5 py-3 text-sm font-medium text-[#171717] hover:bg-neutral-50 transition-colors"
-              >
-                <ArrowLeft className="h-4 w-4" />
+            <Fieldset
+              title={quantityText}
+              step={`0${sections.length + 1}`}
+              description="Choose how many checks to order."
+            >
+              <QuantityPicker
+                options={quantityOptions}
+                value={quantity}
+                unitPrice={product.price_usd}
+                error={errors.quantity}
+                onChange={setQuantity}
+              />
+            </Fieldset>
+
+            <div className="hidden items-center justify-between gap-4 pt-2 lg:flex">
+              <ButtonLink href="/products" variant="ghost">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 Back
-              </Link>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer"
-              >
-                <ShoppingBag className="h-4 w-4" />
-                {editCartId ? "Update Cart Item" : "Continue to Cart"}
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              </ButtonLink>
+              <Button type="submit" size="lg">
+                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                {editCartId ? "Save Changes" : "Add to Cart"}
+              </Button>
             </div>
           </form>
 
-          {/* Desktop sticky Live Preview + Summary */}
-          <aside className="hidden lg:block lg:col-span-6 lg:sticky lg:top-24 space-y-4">
+          <aside className="hidden space-y-4 lg:col-span-6 lg:sticky lg:top-24 lg:block">
             <CheckLivePreview
               layout={product.preview_layout}
               productName={product.name}
               quantity={quantity}
               formData={formData}
               fields={product.fields}
+              activeSlot={activeSlot}
+              zoomable
             />
 
-            <div className="rounded-2xl border border-[#EEEEEE] bg-white p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[#737373]">Item Subtotal (USD)</p>
-                <p className="text-xl font-semibold text-[#171717] tabular-nums">
+            <div className="panel flex items-center justify-between gap-4 p-5">
+              <div className="min-w-0">
+                <p className="text-xs font-medium uppercase tracking-wider text-ink-soft">
+                  Item subtotal (USD)
+                </p>
+                <p
+                  data-testid="item-subtotal"
+                  className="tabular mt-1 text-2xl font-semibold tracking-tight text-ink"
+                >
                   {formatUsd(lineTotalUsd)}
                 </p>
-                <p className="text-xs text-[#737373] mt-0.5">
+                <p className="mt-0.5 text-xs text-ink-soft">
                   Converted to NGN transparently at checkout
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => handleSubmit()}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-5 py-3 text-sm font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer"
-              >
-                {editCartId ? "Save Changes" : "Add to Cart"}
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <Button type="submit" form={FORM_ID} className="btn-arrow">
+                {actionLabel}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
             </div>
           </aside>
         </div>
       </div>
 
-      {/* Mobile sticky bottom Continue bar */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#EEEEEE] bg-white/95 backdrop-blur px-4 py-3">
-        <div className="mx-auto max-w-6xl flex items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] text-[#737373]">Subtotal (USD)</p>
-            <p className="text-base font-semibold text-[#171717] tabular-nums">
+      {/* Phone: subtotal and the next action stay within reach of the thumb */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-[76rem] items-center gap-3">
+          <button
+            type="button"
+            onClick={showMobilePreview}
+            aria-label="Show live preview"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-line-strong bg-white text-ink transition-colors hover:bg-canvas"
+          >
+            <Eye className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-ink-soft">Subtotal (USD)</p>
+            <p data-testid="item-subtotal-mobile" className="tabular text-lg font-semibold text-ink">
               {formatUsd(lineTotalUsd)}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => handleSubmit()}
-            className="flex-1 max-w-[220px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 py-3 text-sm font-medium text-white active:bg-neutral-800"
-          >
-            {editCartId ? "Save Item" : "Continue"}
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <Button type="submit" form={FORM_ID} className="max-w-[230px] flex-1">
+            {editCartId ? "Save Item" : "Add to Cart"}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
         </div>
       </div>
     </div>

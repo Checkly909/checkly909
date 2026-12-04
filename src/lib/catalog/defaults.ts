@@ -25,8 +25,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
       "Enter the personal check details below. Your informational preview updates instantly as you type.",
     price_usd: 18,
     preview_layout: "personal-single",
-    quantity_options: [2, 3, 4, 5, 6],
-    quantity_locked: true,
+    quantity_options: [1, 2, 3, 4, 5, 6],
+    quantity_locked: false,
     is_active: true,
     sort_order: 1,
     fields: [
@@ -171,8 +171,8 @@ export const DEFAULT_PRODUCTS: Product[] = [
       "Enter your company and payment reference information below. Review the live informational preview before adding to cart.",
     price_usd: 28,
     preview_layout: "business-voucher",
-    quantity_options: [2, 3, 4, 5, 6],
-    quantity_locked: true,
+    quantity_options: [1, 2, 3, 4, 5, 6],
+    quantity_locked: false,
     is_active: true,
     sort_order: 2,
     fields: [

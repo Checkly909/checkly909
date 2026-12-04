@@ -14,6 +14,7 @@ import {
   Truck,
 } from "lucide-react";
 import type { UserProfile } from "@/types/checkly";
+import { cn } from "@/lib/utils";
 
 const ADMIN_NAV = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -25,6 +26,7 @@ const ADMIN_NAV = [
   { href: "/admin/settings", label: "Integrations", icon: Settings },
 ];
 
+/** Admin workspace: identity and section navigation on the left, the section on the right. */
 export function AdminShell({
   user,
   children,
@@ -33,25 +35,35 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const displayName = user.full_name || "Administrator";
+  const initial = displayName.trim()[0]?.toUpperCase() ?? "A";
 
   return (
-    <div className="mx-auto max-w-6xl w-full px-4 sm:px-6 py-8 sm:py-10">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <aside className="lg:col-span-3 space-y-4">
-          <div className="rounded-2xl border border-[#EEEEEE] bg-white p-4 space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E9DFF5] px-2.5 py-0.5 text-[11px] font-semibold text-[#4C2D73]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Admin Portal
+    <div className="container-page py-8 sm:py-10">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <aside className="lg:sticky lg:top-24 lg:col-span-3">
+          <div className="panel space-y-4 p-4">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="display grid h-11 w-11 shrink-0 place-items-center rounded-[46%_54%_52%_48%/55%_46%_54%_45%] bg-lavender text-2xl leading-none text-lavender-ink"
+              >
+                {initial}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
+                <p className="truncate text-xs text-ink-soft">{user.email}</p>
+              </div>
             </div>
-            <p className="text-sm font-semibold text-[#171717] truncate pt-1">
-              {user.full_name || "Administrator"}
-            </p>
-            <p className="text-xs text-[#737373] truncate">{user.email}</p>
+            <span className="pill bg-lavender text-lavender-ink">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Admin portal
+            </span>
           </div>
 
           <nav
             aria-label="Admin dashboard"
-            className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0"
+            className="no-scrollbar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-col lg:px-0 lg:pb-0"
           >
             {ADMIN_NAV.map((item) => {
               const Icon = item.icon;
@@ -63,13 +75,15 @@ export function AdminShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full px-4 py-2.5 text-sm transition-colors",
                     active
-                      ? "bg-[#171717] text-white font-medium"
-                      : "text-[#737373] hover:bg-neutral-50 hover:text-[#171717]"
-                  }`}
+                      ? "bg-ink font-medium text-white"
+                      : "text-ink-soft hover:bg-canvas hover:text-ink"
+                  )}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {item.label}
                 </Link>
               );
@@ -77,7 +91,7 @@ export function AdminShell({
           </nav>
         </aside>
 
-        <section className="lg:col-span-9 min-w-0">{children}</section>
+        <section className="min-w-0 lg:col-span-9">{children}</section>
       </div>
     </div>
   );

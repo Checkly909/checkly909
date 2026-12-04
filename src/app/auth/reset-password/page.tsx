@@ -53,7 +53,7 @@ export default function ResetPasswordPage() {
       supabaseConfigured={configured}
     >
       {done ? (
-        <div className="rounded-xl border border-[#DCEFE8] bg-[#DCEFE8]/45 p-5 flex items-center gap-2 text-sm text-[#14533D]">
+        <div className="rounded-xl border border-mint bg-mint/45 p-5 flex items-center gap-2 text-sm text-mint-ink">
           <CheckCircle2 className="h-4 w-4" />
           <span>Password updated. Redirecting to your dashboard...</span>
         </div>
@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="new-password"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               New password
             </label>
@@ -73,13 +73,13 @@ export default function ResetPasswordPage() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field w-full"
             />
           </div>
           <div className="space-y-1.5">
             <label
               htmlFor="confirm-password"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               Confirm new password
             </label>
@@ -90,7 +90,7 @@ export default function ResetPasswordPage() {
               minLength={8}
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field w-full"
             />
           </div>
 
@@ -104,7 +104,7 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading || !configured}
-            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-45 cursor-pointer"
+            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-ink text-sm font-medium text-white hover:bg-ink-strong disabled:opacity-45 cursor-pointer"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Update Password

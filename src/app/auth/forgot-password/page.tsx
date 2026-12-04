@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
       supabaseConfigured={configured}
     >
       {sent ? (
-        <div className="rounded-xl border border-[#DCEFE8] bg-[#DCEFE8]/45 p-5 space-y-2 text-sm text-[#14533D]">
+        <div className="rounded-xl border border-mint bg-mint/45 p-5 space-y-2 text-sm text-mint-ink">
           <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="h-4 w-4" />
             <span>Reset link sent</span>
@@ -64,7 +64,7 @@ export default function ForgotPasswordPage() {
           <div className="space-y-1.5">
             <label
               htmlFor="forgot-email"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               Email address
             </label>
@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field w-full"
             />
           </div>
 
@@ -89,14 +89,14 @@ export default function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={loading || !configured}
-            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-45 cursor-pointer"
+            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-ink text-sm font-medium text-white hover:bg-ink-strong disabled:opacity-45 cursor-pointer"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Send Reset Link
           </button>
 
-          <p className="text-center text-xs text-[#737373]">
-            <Link href="/auth/login" className="text-[#171717] hover:underline">
+          <p className="text-center text-xs text-ink-soft">
+            <Link href="/auth/login" className="text-ink hover:underline">
               Back to Sign In
             </Link>
           </p>

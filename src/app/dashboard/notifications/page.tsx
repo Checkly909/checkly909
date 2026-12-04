@@ -37,12 +37,12 @@ export default function CustomerNotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 pb-5 border-b border-[#EEEEEE]">
+      <div className="flex items-center justify-between gap-4 pb-5 border-b border-line">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#171717]">
+          <h1 className="display text-3xl leading-[1.05] text-ink sm:text-4xl">
             Notifications
           </h1>
-          <p className="text-sm text-[#737373] mt-1">
+          <p className="text-sm text-ink-soft mt-1">
             Order confirmations, payment updates, and dispatch alerts.
           </p>
         </div>
@@ -50,7 +50,7 @@ export default function CustomerNotificationsPage() {
           <button
             type="button"
             onClick={markAllRead}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#EEEEEE] px-3.5 py-2 text-xs font-medium text-[#171717] hover:bg-neutral-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-xs font-medium text-ink hover:bg-canvas cursor-pointer"
           >
             <CheckCheck className="h-3.5 w-3.5" />
             Mark all read
@@ -64,12 +64,12 @@ export default function CustomerNotificationsPage() {
           <div className="skeleton h-20 w-full" />
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-[#EEEEEE] p-10 text-center space-y-2">
-          <Bell className="h-6 w-6 mx-auto text-[#737373]" />
-          <p className="text-sm font-medium text-[#171717]">
+        <div className="panel p-10 text-center space-y-2">
+          <Bell className="h-6 w-6 mx-auto text-ink-soft" />
+          <p className="text-sm font-medium text-ink">
             No notifications yet
           </p>
-          <p className="text-xs text-[#737373]">
+          <p className="text-xs text-ink-soft">
             Status updates for your Checkly orders will appear here.
           </p>
         </div>
@@ -80,23 +80,23 @@ export default function CustomerNotificationsPage() {
               key={n.id}
               className={`rounded-2xl border p-4 space-y-1.5 ${
                 n.is_read
-                  ? "border-[#EEEEEE] bg-white"
-                  : "border-[#DCEFE8] bg-[#DCEFE8]/30"
+                  ? "border-line bg-white"
+                  : "border-mint bg-mint/30"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-semibold text-[#171717]">{n.title}</p>
-                <span className="text-[11px] text-[#737373] shrink-0">
+                <p className="text-sm font-semibold text-ink">{n.title}</p>
+                <span className="text-[11px] text-ink-soft shrink-0">
                   {formatDateTime(n.created_at)}
                 </span>
               </div>
-              <p className="text-xs text-[#737373] leading-relaxed">
+              <p className="text-xs text-ink-soft leading-relaxed">
                 {n.message}
               </p>
               {n.order_id && (
                 <Link
                   href={`/dashboard/orders/${n.order_id}`}
-                  className="inline-block text-xs font-medium text-[#171717] underline pt-1"
+                  className="inline-block text-xs font-medium text-ink underline pt-1"
                 >
                   View order
                 </Link>

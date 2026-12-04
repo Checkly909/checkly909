@@ -112,16 +112,17 @@ describe("Product Categories & Form Validation", () => {
     const cashiers = DEFAULT_PRODUCTS.find((p) => p.slug === "cashiers-checks")!;
     const billPay = DEFAULT_PRODUCTS.find((p) => p.slug === "bill-pay-checks")!;
 
-    expect(personal.quantity_options).toEqual([2, 3, 4, 5, 6]);
-    expect(business.quantity_options).toEqual([2, 3, 4, 5, 6]);
-    expect(cashiers.quantity_locked).toBe(false);
-    expect(billPay.quantity_locked).toBe(false);
+    expect(personal.quantity_options).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(business.quantity_options).toEqual([1, 2, 3, 4, 5, 6]);
+    // Cashier's and Bill Pay keep their own, independent rules.
+    expect(cashiers.quantity_options).toEqual([1, 2, 3, 5]);
+    expect(billPay.quantity_options).toEqual([1, 2, 3, 5, 10]);
   });
 
-  it("validates Personal Single Checks required fields and enforces quantity 2-6", () => {
+  it("validates Personal Single Checks required fields and enforces the quantity 1-6 rule", () => {
     const personal = DEFAULT_PRODUCTS.find((p) => p.slug === "personal-single")!;
 
-    const badQty = validateProductForm(personal, 1, {
+    const badQty = validateProductForm(personal, 7, {
       account_holder_name: "Jordan Taylor",
       street_address: "420 Maple Ave",
       city_state_postal: "Austin, TX 78701",

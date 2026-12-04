@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { UserProfile } from "@/types/checkly";
+import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/settings", label: "Account Settings", icon: Settings },
 ];
 
+/** Customer account area: identity and section navigation on the left, the section on the right. */
 export function CustomerShell({
   user,
   unreadCount,
@@ -35,6 +37,8 @@ export function CustomerShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const displayName = user.full_name || user.email;
+  const initial = displayName.trim()[0]?.toUpperCase() ?? "C";
 
   const handleLogout = async () => {
     const supabase = createSupabaseBrowserClient();
@@ -46,21 +50,27 @@ export function CustomerShell({
   };
 
   return (
-    <div className="mx-auto max-w-6xl w-full px-4 sm:px-6 py-8 sm:py-10">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Sidebar / mobile horizontal tabs */}
-        <aside className="lg:col-span-3 space-y-4">
-          <div className="rounded-2xl border border-[#EEEEEE] bg-white p-4">
-            <p className="text-xs text-[#737373]">Signed in as</p>
-            <p className="text-sm font-semibold text-[#171717] truncate mt-0.5">
-              {user.full_name || user.email}
-            </p>
-            <p className="text-xs text-[#737373] truncate">{user.email}</p>
+    <div className="container-page py-8 sm:py-10">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <aside className="lg:sticky lg:top-24 lg:col-span-3">
+          <div className="panel flex items-center gap-3 p-4">
+            <span
+              aria-hidden="true"
+              className="display grid h-11 w-11 shrink-0 place-items-center rounded-[54%_46%_44%_56%/47%_56%_44%_53%] bg-mint text-2xl leading-none text-mint-ink"
+            >
+              {initial}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
+              <p className="truncate text-xs text-ink-soft">
+                {user.full_name ? user.email : "Signed in"}
+              </p>
+            </div>
           </div>
 
           <nav
             aria-label="Customer dashboard"
-            className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0"
+            className="no-scrollbar -mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-col lg:px-0 lg:pb-0"
           >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -72,28 +82,28 @@ export function CustomerShell({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center justify-between gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex shrink-0 items-center justify-between gap-2.5 whitespace-nowrap rounded-full px-4 py-2.5 text-sm transition-colors",
                     active
-                      ? "bg-[#171717] text-white font-medium"
-                      : "text-[#737373] hover:bg-neutral-50 hover:text-[#171717]"
-                  }`}
+                      ? "bg-ink font-medium text-white"
+                      : "text-ink-soft hover:bg-canvas hover:text-ink"
+                  )}
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     {item.label}
                   </span>
-                  {item.href === "/dashboard/notifications" &&
-                    unreadCount > 0 && (
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${
-                          active
-                            ? "bg-white text-[#171717]"
-                            : "bg-[#DCEFE8] text-[#14533D]"
-                        }`}
-                      >
-                        {unreadCount}
-                      </span>
-                    )}
+                  {item.href === "/dashboard/notifications" && unreadCount > 0 && (
+                    <span
+                      className={cn(
+                        "tabular rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
+                        active ? "bg-white text-ink" : "bg-mint text-mint-ink"
+                      )}
+                    >
+                      {unreadCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -101,15 +111,15 @@ export function CustomerShell({
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm text-[#737373] hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+              className="flex shrink-0 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-full px-4 py-2.5 text-sm text-ink-soft transition-colors hover:bg-red-50 hover:text-red-700"
             >
-              <LogOut className="h-4 w-4 shrink-0" />
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
               Sign Out
             </button>
           </nav>
         </aside>
 
-        <section className="lg:col-span-9 min-w-0">{children}</section>
+        <section className="min-w-0 lg:col-span-9">{children}</section>
       </div>
     </div>
   );

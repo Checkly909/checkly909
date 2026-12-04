@@ -92,11 +92,11 @@ export default function AdminExchangeRatePage() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-5 border-b border-[#EEEEEE]">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#171717]">
+      <div className="pb-5 border-b border-line">
+        <h1 className="display text-3xl leading-[1.05] text-ink sm:text-4xl">
           USD-to-NGN Exchange Rate
         </h1>
-        <p className="text-sm text-[#737373] mt-1">
+        <p className="text-sm text-ink-soft mt-1">
           Control the platform conversion rate applied at checkout. Every order
           stores a permanent snapshot of the rate active at purchase time.
         </p>
@@ -106,17 +106,17 @@ export default function AdminExchangeRatePage() {
         <div className="skeleton h-48 w-full" />
       ) : (
         <>
-          <div className="rounded-2xl border border-[#DCEFE8] bg-[#DCEFE8]/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="rounded-2xl border border-mint bg-mint/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#14533D]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-mint-ink">
                 Current Active Rate
               </p>
-              <p className="text-2xl font-semibold text-[#171717] tabular-nums mt-1">
+              <p className="text-2xl font-semibold text-ink tabular-nums mt-1">
                 $1.00 USD = {active ? formatNgn(active.rate) : "Not set"}
               </p>
             </div>
             {active && (
-              <p className="text-xs text-[#14533D]">
+              <p className="text-xs text-mint-ink">
                 Effective since {formatDateTime(active.created_at)}
               </p>
             )}
@@ -124,14 +124,14 @@ export default function AdminExchangeRatePage() {
 
           <form
             onSubmit={handleSave}
-            className="rounded-2xl border border-[#EEEEEE] bg-white p-6 space-y-4"
+            className="panel bg-white p-6 space-y-4"
           >
-            <h2 className="text-sm font-semibold text-[#171717]">
+            <h2 className="text-sm font-semibold text-ink">
               Set New Exchange Rate
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#171717]">
+                <label className="text-xs font-medium text-ink">
                   1 USD in NGN (₦)
                 </label>
                 <input
@@ -142,11 +142,11 @@ export default function AdminExchangeRatePage() {
                   value={rateInput}
                   onChange={(e) => setRateInput(e.target.value)}
                   placeholder="e.g. 1550"
-                  className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm tabular-nums"
+                  className="field w-full tabular-nums"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#171717]">
+                <label className="text-xs font-medium text-ink">
                   Update Note (optional)
                 </label>
                 <input
@@ -154,16 +154,16 @@ export default function AdminExchangeRatePage() {
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="e.g. Weekly FX adjustment"
-                  className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+                  className="field w-full"
                 />
               </div>
             </div>
 
             {sampleValid && (
-              <div className="rounded-xl bg-neutral-50 border border-[#EEEEEE] px-4 py-3 text-xs text-[#737373]">
+              <div className="rounded-xl bg-canvas border border-line px-4 py-3 text-xs text-ink-soft">
                 Preview: A {formatUsd(25)} order ($20 subtotal + $5 delivery)
                 will charge{" "}
-                <strong className="text-[#171717] tabular-nums">
+                <strong className="text-ink tabular-nums">
                   {formatNgn(convertUsdToNgn(25, parsedRate))}
                 </strong>{" "}
                 at Flutterwave checkout.
@@ -174,7 +174,7 @@ export default function AdminExchangeRatePage() {
               <div
                 className={`rounded-xl px-4 py-3 text-xs flex items-center gap-2 ${
                   feedback.type === "ok"
-                    ? "bg-[#DCEFE8]/60 text-[#14533D]"
+                    ? "bg-mint/60 text-mint-ink"
                     : "bg-red-50 text-red-800"
                 }`}
               >
@@ -190,7 +190,7 @@ export default function AdminExchangeRatePage() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-5 py-3 text-sm font-medium text-white hover:bg-neutral-800 cursor-pointer"
+              className="btn btn-primary"
             >
               {saving ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -202,32 +202,32 @@ export default function AdminExchangeRatePage() {
           </form>
 
           {/* Historical Rate Log */}
-          <div className="rounded-2xl border border-[#EEEEEE] bg-white overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#EEEEEE]">
-              <h2 className="text-sm font-semibold text-[#171717]">
+          <div className="panel bg-white overflow-hidden">
+            <div className="px-5 py-4 border-b border-line">
+              <h2 className="text-sm font-semibold text-ink">
                 Rate History
               </h2>
             </div>
-            <div className="divide-y divide-[#EEEEEE]">
+            <div className="divide-y divide-line">
               {history.map((r) => (
                 <div
                   key={r.id}
                   className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="font-semibold text-[#171717] tabular-nums">
+                    <span className="font-semibold text-ink tabular-nums">
                       $1 = {formatNgn(r.rate)}
                     </span>
                     {r.is_active && (
-                      <span className="rounded-full bg-[#DCEFE8] text-[#14533D] px-2 py-0.5 text-[10px] font-semibold">
+                      <span className="rounded-full bg-mint text-mint-ink px-2 py-0.5 text-[10px] font-semibold">
                         Active
                       </span>
                     )}
                     {r.note && (
-                      <span className="text-[#737373]">· {r.note}</span>
+                      <span className="text-ink-soft">· {r.note}</span>
                     )}
                   </div>
-                  <span className="text-[#737373]">
+                  <span className="text-ink-soft">
                     {formatDateTime(r.created_at)}
                   </span>
                 </div>

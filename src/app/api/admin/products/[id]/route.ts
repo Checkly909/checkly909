@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminUser } from "@/lib/supabase/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { normalizeQuantityOptions } from "@/lib/catalog/quantity";
 
 const fieldSchema = z.object({
   id: z.string().uuid().optional(),
@@ -92,11 +93,18 @@ export async function PATCH(
   const { fields, ...productFields } = parsed.data;
   const updatePayload: Record<string, unknown> = { ...productFields };
 
-  // Personal & Business checks preserve the required 2,3,4,5,6 options when locked
+  // Whatever the admin saved is the rule for every check type, and the storefront
+  // (quantity chips, cart, order API) all read this same list.
   if (productFields.quantity_options) {
-    updatePayload.quantity_options = existing.quantity_locked
-      ? [2, 3, 4, 5, 6]
-      : [...new Set(productFields.quantity_options)].sort((a, b) => a - b);
+    const quantityOptions = normalizeQuantityOptions(productFields.quantity_options);
+    if (quantityOptions.length === 0) {
+      return NextResponse.json(
+        { error: "Choose at least one quantity between 1 and 99." },
+        { status: 400 }
+      );
+    }
+    updatePayload.quantity_options = quantityOptions;
+    updatePayload.quantity_locked = false;
   }
 
   if (Object.keys(updatePayload).length > 0) {

@@ -45,11 +45,27 @@ Run these in the Supabase SQL Editor, in order:
 1. [`supabase/migrations/0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql) — tables, Row Level Security
 2. [`supabase/migrations/0002_seed_initial_data.sql`](supabase/migrations/0002_seed_initial_data.sql) — products, delivery options, starting exchange rate
 3. [`supabase/migrations/0003_table_grants.sql`](supabase/migrations/0003_table_grants.sql) — table privileges for the API roles
+4. [`supabase/migrations/0004_quantity_defaults.sql`](supabase/migrations/0004_quantity_defaults.sql) — Personal Single and Business checks orderable from 1 check (data only; safe to re-run)
 
 Migration 0003 is required in projects that do not grant the `anon` /
 `authenticated` / `service_role` roles access automatically. Without it the
 storefront shows "Products are temporarily unavailable" and checkout reports that
 currency conversion is unavailable.
+
+Migration 0004 adds no tables or columns. It changes the default quantity list and
+updates only the two seeded rows that still carry the old `2–6` default, so it never
+overwrites a quantity rule an administrator has already changed.
+
+## Storefront settings (no deploy needed)
+
+These are stored in the database and read on every request, so saving them in
+`/admin` changes the live site immediately:
+
+| Setting | Where | What customers see |
+| --- | --- | --- |
+| Quantity rule per check type (range such as 1–6, or specific quantities) | `/admin/products` → *Quantity rule* | The quantity chips and their label, e.g. "Quantity (1–6 checks)". Orders with any other quantity are rejected by the API. |
+| Delivery option names, estimated times, prices and descriptions | `/admin/delivery` → *Edit* | The delivery choices at checkout |
+| Additional delivery information | `/admin/delivery` → *Additional delivery information* | A note under the delivery choices at checkout |
 
 **Quick health check:** open `http://localhost:3000/api/health`. The `database`
 section reports whether each API role can read the tables, and `integrations`
@@ -125,7 +141,10 @@ does not handle drive-letter paths; deployments are not affected.
 | `src/lib/supabase/`                 | Browser / server / admin clients, auth, DB status    |
 | `src/lib/data/store.ts`             | Catalog, delivery options and exchange-rate reads    |
 | `src/lib/currency/converter.ts`     | USD totals and USD → NGN conversion                  |
+| `src/lib/catalog/quantity.ts`       | Quantity rules: cleaning, labelling and validation   |
+| `src/lib/catalog/settings.ts`       | Admin-written delivery information (server only)     |
 | `src/components/preview/`           | Live informational check preview                     |
+| `src/components/illustrations/`     | Hand-drawn SVG illustrations and decorative shapes   |
 | `src/components/checkout/`          | 3-step checkout                                      |
 | `src/proxy.ts`                      | Session refresh + route protection                   |
 

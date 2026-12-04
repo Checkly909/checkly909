@@ -42,11 +42,11 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-5 border-b border-[#EEEEEE]">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#171717]">
+      <div className="pb-5 border-b border-line">
+        <h1 className="display text-3xl leading-[1.05] text-ink sm:text-4xl">
           Order Management
         </h1>
-        <p className="text-sm text-[#737373] mt-1">
+        <p className="text-sm text-ink-soft mt-1">
           Search, review submitted check details, update statuses, and add
           shipment tracking.
         </p>
@@ -55,19 +55,19 @@ export default function AdminOrdersPage() {
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="h-4 w-4 text-[#737373] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="h-4 w-4 text-ink-soft absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search order reference, customer name, or email..."
-            className="w-full h-11 rounded-xl border border-[#EEEEEE] pl-10 pr-3.5 text-sm"
+            className="w-full h-11 rounded-xl border border-line pl-10 pr-3.5 text-sm"
           />
         </div>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-11 rounded-xl border border-[#EEEEEE] bg-white px-3.5 text-sm"
+          className="field"
         >
           <option value="all">All Statuses</option>
           {ALL_ORDER_STATUSES.map((st) => (
@@ -84,7 +84,7 @@ export default function AdminOrdersPage() {
           <div className="skeleton h-20 w-full" />
         </div>
       ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-[#EEEEEE] p-10 text-center text-sm text-[#737373]">
+        <div className="panel p-10 text-center text-sm text-ink-soft">
           No matching orders found.
         </div>
       ) : (
@@ -92,18 +92,18 @@ export default function AdminOrdersPage() {
           {orders.map((order) => (
             <div
               key={order.id}
-              className="rounded-2xl border border-[#EEEEEE] bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="panel bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <span className="text-sm font-semibold font-mono text-[#171717]">
+                  <span className="text-sm font-semibold font-mono text-ink">
                     {order.order_number}
                   </span>
-                  <span className="text-xs text-[#737373]">
+                  <span className="text-xs text-ink-soft">
                     {formatDateShort(order.created_at)}
                   </span>
                 </div>
-                <p className="text-xs text-[#737373] truncate">
+                <p className="text-xs text-ink-soft truncate">
                   {order.customer_name} · {order.customer_email}
                 </p>
                 <div className="flex items-center gap-2 flex-wrap pt-1">
@@ -116,16 +116,16 @@ export default function AdminOrdersPage() {
 
               <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
                 <div className="text-left sm:text-right">
-                  <p className="text-sm font-semibold text-[#171717] tabular-nums">
+                  <p className="text-sm font-semibold text-ink tabular-nums">
                     {formatUsd(Number(order.total_usd))}
                   </p>
-                  <p className="text-xs text-[#737373] tabular-nums">
+                  <p className="text-xs text-ink-soft tabular-nums">
                     {formatNgn(Number(order.total_ngn))}
                   </p>
                 </div>
                 <Link
                   href={`/admin/orders/${order.id}`}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#171717] px-3.5 py-2 text-xs font-medium text-white hover:bg-neutral-800"
+                  className="btn btn-primary"
                 >
                   Open Order
                   <ArrowRight className="h-3.5 w-3.5" />

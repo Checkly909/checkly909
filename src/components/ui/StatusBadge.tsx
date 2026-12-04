@@ -5,12 +5,12 @@ import {
 } from "@/types/checkly";
 
 const TONE_CLASSES: Record<string, string> = {
-  green: "bg-[#DCEFE8] text-[#14533D] border-[#C5E3D8]",
-  blue: "bg-[#D9E7FA] text-[#1D437A] border-[#C3D8F6]",
-  gold: "bg-[#FBF5E6] text-[#7A5B1A] border-[#EED9A7]",
-  lavender: "bg-[#E9DFF5] text-[#4C2D73] border-[#D8C7EE]",
+  green: "bg-mint text-mint-ink border-mint-line",
+  blue: "bg-sky text-sky-ink border-sky-line",
+  gold: "bg-gold-soft text-gold-ink border-gold-line",
+  lavender: "bg-lavender text-lavender-ink border-lavender-line",
   danger: "bg-red-50 text-red-800 border-red-200",
-  neutral: "bg-neutral-100 text-[#404040] border-[#EEEEEE]",
+  neutral: "bg-canvas text-ink-soft border-line",
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {

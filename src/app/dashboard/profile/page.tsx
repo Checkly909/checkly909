@@ -65,33 +65,33 @@ export default function CustomerProfilePage() {
 
   return (
     <div className="space-y-6 max-w-xl">
-      <div className="pb-5 border-b border-[#EEEEEE]">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#171717]">
+      <div className="pb-5 border-b border-line">
+        <h1 className="display text-3xl leading-[1.05] text-ink sm:text-4xl">
           My Profile
         </h1>
-        <p className="text-sm text-[#737373] mt-1">
+        <p className="text-sm text-ink-soft mt-1">
           Manage your contact details and default delivery country.
         </p>
       </div>
 
       <form
         onSubmit={handleSave}
-        className="rounded-2xl border border-[#EEEEEE] bg-white p-6 space-y-4"
+        className="panel bg-white p-6 space-y-4"
       >
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-[#171717]">Email</label>
+          <label className="text-sm font-medium text-ink">Email</label>
           <input
             type="email"
             disabled
             value={email}
-            className="w-full h-11 rounded-xl border border-[#EEEEEE] bg-neutral-50 px-3.5 text-sm text-[#737373]"
+            className="field w-full"
           />
         </div>
 
         <div className="space-y-1.5">
           <label
             htmlFor="prof-name"
-            className="text-sm font-medium text-[#171717]"
+            className="text-sm font-medium text-ink"
           >
             Full Name
           </label>
@@ -101,14 +101,14 @@ export default function CustomerProfilePage() {
             required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+            className="field w-full"
           />
         </div>
 
         <div className="space-y-1.5">
           <label
             htmlFor="prof-phone"
-            className="text-sm font-medium text-[#171717]"
+            className="text-sm font-medium text-ink"
           >
             Telephone Number
           </label>
@@ -118,14 +118,14 @@ export default function CustomerProfilePage() {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+1 (512) 555-0194"
-            className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+            className="field w-full"
           />
         </div>
 
         <div className="space-y-1.5">
           <label
             htmlFor="prof-country"
-            className="text-sm font-medium text-[#171717]"
+            className="text-sm font-medium text-ink"
           >
             Default Destination Country
           </label>
@@ -135,7 +135,7 @@ export default function CustomerProfilePage() {
             onChange={(e) =>
               setDefaultCountry(e.target.value as SupportedCountry | "")
             }
-            className="w-full h-11 rounded-xl border border-[#EEEEEE] bg-white px-3.5 text-sm"
+            className="field w-full"
           >
             <option value="">No default selected</option>
             <option value="US">United States (USA)</option>
@@ -146,7 +146,7 @@ export default function CustomerProfilePage() {
 
         {error && <p className="text-xs text-red-600">{error}</p>}
         {saved && (
-          <p className="text-xs text-[#14533D] flex items-center gap-1.5">
+          <p className="text-xs text-mint-ink flex items-center gap-1.5">
             <CheckCircle2 className="h-4 w-4" />
             Profile saved successfully.
           </p>
@@ -155,7 +155,7 @@ export default function CustomerProfilePage() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+          className="btn btn-primary disabled:opacity-50"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           Save Profile

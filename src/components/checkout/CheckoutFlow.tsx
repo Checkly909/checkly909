@@ -6,14 +6,17 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
-  CreditCard,
+  Clock,
+  Info,
   Loader2,
   Lock,
-  MapPin,
   ShieldCheck,
-  Truck,
+  ShoppingBag,
 } from "lucide-react";
+import { OrderSteps } from "@/components/orders/OrderSteps";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { FormField, fieldClass } from "@/components/ui/Field";
+import { cn } from "@/lib/utils";
 import { useCart } from "@/components/providers/CartProvider";
 import {
   calculateUsdTotals,
@@ -92,6 +95,8 @@ export function CheckoutFlow({
     {}
   );
   const [deliveryOptions, setDeliveryOptions] = useState<DeliveryOption[]>([]);
+  /** Additional delivery text written in the admin dashboard (empty until an admin adds some). */
+  const [deliveryInformation, setDeliveryInformation] = useState("");
   const [loadingDelivery, setLoadingDelivery] = useState(true);
   const [selectedDeliveryId, setSelectedDeliveryId] = useState<string>(() => {
     if (typeof window !== "undefined") {
@@ -136,13 +141,17 @@ export function CheckoutFlow({
   // Fetch country-specific delivery options whenever country changes
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/delivery-options?country=${address.country}`)
+    // Fetched fresh on every country change and on every visit: the options and the
+    // additional information are whatever the admin has saved in the database right now.
+    fetch(`/api/delivery-options?country=${address.country}`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
         const opts: DeliveryOption[] = Array.isArray(data.options)
           ? data.options
           : [];
+        const note = data.information?.note;
+        setDeliveryInformation(typeof note === "string" ? note : "");
         setDeliveryOptions(opts);
         setSelectedDeliveryId((prev) =>
           opts.some((o) => o.id === prev) ? prev : opts[0]?.id ?? ""
@@ -288,29 +297,27 @@ export function CheckoutFlow({
 
   if (!hydrated) {
     return (
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-12 space-y-4">
-        <div className="skeleton h-8 w-52" />
-        <div className="skeleton h-64 w-full" />
+      <div className="container-page space-y-4 py-12">
+        <div className="skeleton h-10 w-56" />
+        <div className="skeleton h-72 w-full" />
       </div>
     );
   }
 
   if (items.length === 0 && !createdOrderNumber) {
     return (
-      <div className="mx-auto max-w-2xl px-4 sm:px-6 py-20 text-center space-y-4">
-        <h1 className="text-2xl font-semibold text-[#171717]">
-          Your cart is empty
-        </h1>
-        <p className="text-sm text-[#737373]">
-          Add at least one check order to your cart before starting checkout.
+      <div className="container-page flex flex-col items-center py-20 text-center">
+        <span className="grid h-16 w-16 place-items-center rounded-[46%_54%_52%_48%/55%_46%_54%_45%] bg-mint text-mint-ink">
+          <ShoppingBag className="h-7 w-7" aria-hidden="true" />
+        </span>
+        <h1 className="display mt-6 text-4xl text-ink">Your cart is empty</h1>
+        <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-ink-soft">
+          Add at least one check to your cart before starting checkout.
         </p>
-        <Link
-          href="/products"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-5 py-3 text-sm font-medium text-white"
-        >
-          Explore Products
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+        <ButtonLink href="/products" className="btn-arrow mt-8">
+          Customize Your Check
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </ButtonLink>
       </div>
     );
   }
@@ -323,94 +330,91 @@ export function CheckoutFlow({
     Boolean(user) &&
     !rateUnavailable;
 
+  const currentStepKey = step === 1 ? "address" : step === 2 ? "delivery" : "pay";
+  const pageTitle =
+    step === 1
+      ? "Where should we send it?"
+      : step === 2
+      ? "How quickly do you need it?"
+      : "Review and pay";
+
+  /** One address question, wired to validation and the saved checkout state. */
+  const addressField = (
+    key: keyof DeliveryAddressInput,
+    label: string,
+    options: {
+      type?: string;
+      placeholder?: string;
+      required?: boolean;
+      wide?: boolean;
+      autoComplete?: string;
+    }
+  ) => {
+    const error = addressErrors[key];
+    return (
+      <FormField
+        id={key}
+        label={label}
+        error={error}
+        required={options.required}
+        optional={!options.required}
+        className={options.wide ? "sm:col-span-2" : undefined}
+      >
+        <input
+          id={key}
+          type={options.type ?? "text"}
+          value={address[key] ?? ""}
+          placeholder={options.placeholder}
+          autoComplete={options.autoComplete}
+          aria-invalid={Boolean(error)}
+          onChange={(event) => {
+            const value = event.target.value;
+            setAddress((prev) => ({ ...prev, [key]: value }));
+            setAddressErrors((prev) => {
+              if (!prev[key]) return prev;
+              const next = { ...prev };
+              delete next[key];
+              return next;
+            });
+          }}
+          className={fieldClass()}
+        />
+      </FormField>
+    );
+  };
+
   return (
-    <div className="mx-auto max-w-4xl w-full px-4 sm:px-6 py-10 sm:py-14 pb-28 sm:pb-16">
-      {/* Header & step indicator */}
-      <div className="space-y-6 pb-8 border-b border-[#EEEEEE]">
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
-            Checkout
-          </h1>
-          <Link
-            href="/cart"
-            className="text-sm text-[#737373] hover:text-[#171717]"
-          >
-            Edit Cart
+    <div className="container-page pb-28 py-10 sm:pb-16 sm:py-14">
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-2">
+            <p className="eyebrow">Checkout</p>
+            <h1 className="display text-balance text-4xl leading-[1.05] text-ink sm:text-5xl">
+              {pageTitle}
+            </h1>
+          </div>
+          <Link href="/cart" className="link-underline text-sm font-semibold text-ink">
+            Edit cart
           </Link>
         </div>
-
-        <ol className="grid grid-cols-3 gap-2 sm:gap-4">
-          {[
-            { num: 1 as Step, label: "Delivery Address", icon: MapPin },
-            { num: 2 as Step, label: "Delivery Option", icon: Truck },
-            { num: 3 as Step, label: "Review & Pay", icon: CreditCard },
-          ].map((s) => {
-            const active = step === s.num;
-            const done = step > s.num;
-            const Icon = s.icon;
-            return (
-              <li key={s.num}>
-                <button
-                  type="button"
-                  disabled={s.num > step}
-                  onClick={() => s.num < step && setStep(s.num)}
-                  className={`w-full flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                    active
-                      ? "border-[#171717] bg-[#171717] text-white"
-                      : done
-                      ? "border-[#DCEFE8] bg-[#DCEFE8]/50 text-[#14533D] cursor-pointer"
-                      : "border-[#EEEEEE] bg-white text-[#737373]"
-                  }`}
-                >
-                  {done ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  ) : (
-                    <Icon className="h-4 w-4 shrink-0" />
-                  )}
-                  <span className="text-xs sm:text-sm font-medium truncate">
-                    {s.label}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+        <OrderSteps current={[currentStepKey]} />
       </div>
 
-      {/* STEP 1: Delivery Information */}
+      {/* STEP 1: Delivery Address */}
       {step === 1 && (
-        <form
-          onSubmit={handleAddressContinue}
-          noValidate
-          className="mt-8 space-y-6"
-        >
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-[#171717]">
-              Delivery Information
-            </h2>
-            <p className="text-sm text-[#737373]">
-              We deliver to addresses in the United States, Canada, and the
-              United Kingdom.
-            </p>
-          </div>
+        <form onSubmit={handleAddressContinue} noValidate className="panel mt-8 p-5 sm:p-8">
+          <p className="text-sm leading-relaxed text-ink-soft">
+            We deliver to addresses in the United States, Canada and the United Kingdom.
+          </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2 space-y-1.5">
-              <label
-                htmlFor="country"
-                className="text-sm font-medium text-[#171717]"
-              >
-                Destination Country
-              </label>
+          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <FormField id="country" label="Destination country" required className="sm:col-span-2">
               <select
                 id="country"
                 value={address.country}
                 onChange={(e) => {
                   const nextCountry = e.target.value as SupportedCountry;
-                  setAddress((prev) => ({
-                    ...prev,
-                    country: nextCountry,
-                  }));
+                  setAddress((prev) => ({ ...prev, country: nextCountry }));
                   setAddressErrors((prev) => {
                     const next = { ...prev };
                     delete next.postal_code;
@@ -418,302 +422,141 @@ export function CheckoutFlow({
                     return next;
                   });
                 }}
-                className="w-full h-11 rounded-xl border border-[#EEEEEE] bg-white px-3.5 text-sm text-[#171717]"
+                className={fieldClass()}
               >
                 <option value="US">United States (USA)</option>
                 <option value="CA">Canada</option>
                 <option value="GB">United Kingdom (UK)</option>
               </select>
-            </div>
+            </FormField>
 
-            <div className="sm:col-span-2 space-y-1.5">
-              <label
-                htmlFor="recipient_name"
-                className="text-sm font-medium text-[#171717]"
-              >
-                Recipient&apos;s Full Name
-              </label>
-              <input
-                id="recipient_name"
-                type="text"
-                value={address.recipient_name}
-                onChange={(e) =>
-                  setAddress((p) => ({ ...p, recipient_name: e.target.value }))
-                }
-                placeholder="Full legal name of recipient"
-                className={`w-full h-11 rounded-xl border px-3.5 text-sm ${
-                  addressErrors.recipient_name
-                    ? "border-red-400"
-                    : "border-[#EEEEEE]"
-                }`}
-              />
-              {addressErrors.recipient_name && (
-                <p className="text-xs text-red-600">
-                  {addressErrors.recipient_name}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="email"
-                className="text-sm font-medium text-[#171717]"
-              >
-                Email Address
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={address.email}
-                onChange={(e) =>
-                  setAddress((p) => ({ ...p, email: e.target.value }))
-                }
-                placeholder="name@example.com"
-                className={`w-full h-11 rounded-xl border px-3.5 text-sm ${
-                  addressErrors.email ? "border-red-400" : "border-[#EEEEEE]"
-                }`}
-              />
-              {addressErrors.email && (
-                <p className="text-xs text-red-600">{addressErrors.email}</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="phone"
-                className="text-sm font-medium text-[#171717]"
-              >
-                Telephone Number
-              </label>
-              <input
-                id="phone"
-                type="tel"
-                value={address.phone}
-                onChange={(e) =>
-                  setAddress((p) => ({ ...p, phone: e.target.value }))
-                }
-                placeholder={countryCfg.phonePlaceholder}
-                className={`w-full h-11 rounded-xl border px-3.5 text-sm ${
-                  addressErrors.phone ? "border-red-400" : "border-[#EEEEEE]"
-                }`}
-              />
-              {addressErrors.phone && (
-                <p className="text-xs text-red-600">{addressErrors.phone}</p>
-              )}
-            </div>
-
-            <div className="sm:col-span-2 space-y-1.5">
-              <label
-                htmlFor="street_address"
-                className="text-sm font-medium text-[#171717]"
-              >
-                Street Address
-              </label>
-              <input
-                id="street_address"
-                type="text"
-                value={address.street_address}
-                onChange={(e) =>
-                  setAddress((p) => ({ ...p, street_address: e.target.value }))
-                }
-                placeholder="House number and street name"
-                className={`w-full h-11 rounded-xl border px-3.5 text-sm ${
-                  addressErrors.street_address
-                    ? "border-red-400"
-                    : "border-[#EEEEEE]"
-                }`}
-              />
-              {addressErrors.street_address && (
-                <p className="text-xs text-red-600">
-                  {addressErrors.street_address}
-                </p>
-              )}
-            </div>
-
-            <div className="sm:col-span-2 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="apartment_suite"
-                  className="text-sm font-medium text-[#171717]"
-                >
-                  Apartment / Suite
-                </label>
-                <span className="text-xs text-[#737373]">Optional</span>
-              </div>
-              <input
-                id="apartment_suite"
-                type="text"
-                value={address.apartment_suite || ""}
-                onChange={(e) =>
-                  setAddress((p) => ({ ...p, apartment_suite: e.target.value }))
-                }
-                placeholder="Apt, Suite, Unit, Floor"
-                className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="city"
-                className="text-sm font-medium text-[#171717]"
-              >
-                City
-              </label>
-              <input
-                id="city"
-                type="text"
-                value={address.city}
-                onChange={(e) =>
-                  setAddress((p) => ({ ...p, city: e.target.value }))
-                }
-                placeholder="City or town"
-                className={`w-full h-11 rounded-xl border px-3.5 text-sm ${
-                  addressErrors.city ? "border-red-400" : "border-[#EEEEEE]"
-                }`}
-              />
-              {addressErrors.city && (
-                <p className="text-xs text-red-600">{addressErrors.city}</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="state_region"
-                className="text-sm font-medium text-[#171717]"
-              >
-                {countryCfg.regionLabel}
-              </label>
-              <input
-                id="state_region"
-                type="text"
-                value={address.state_region}
-                onChange={(e) =>
-                  setAddress((p) => ({ ...p, state_region: e.target.value }))
-                }
-                placeholder={countryCfg.regionPlaceholder}
-                className={`w-full h-11 rounded-xl border px-3.5 text-sm ${
-                  addressErrors.state_region
-                    ? "border-red-400"
-                    : "border-[#EEEEEE]"
-                }`}
-              />
-              {addressErrors.state_region && (
-                <p className="text-xs text-red-600">
-                  {addressErrors.state_region}
-                </p>
-              )}
-            </div>
-
-            <div className="sm:col-span-2 space-y-1.5">
-              <label
-                htmlFor="postal_code"
-                className="text-sm font-medium text-[#171717]"
-              >
-                {countryCfg.postalLabel}
-              </label>
-              <input
-                id="postal_code"
-                type="text"
-                value={address.postal_code}
-                onChange={(e) =>
-                  setAddress((p) => ({ ...p, postal_code: e.target.value }))
-                }
-                placeholder={countryCfg.postalPlaceholder}
-                className={`w-full h-11 rounded-xl border px-3.5 text-sm ${
-                  addressErrors.postal_code
-                    ? "border-red-400"
-                    : "border-[#EEEEEE]"
-                }`}
-              />
-              {addressErrors.postal_code && (
-                <p className="text-xs text-red-600">
-                  {addressErrors.postal_code}
-                </p>
-              )}
-            </div>
+            {addressField("recipient_name", "Recipient's full name", {
+              required: true,
+              wide: true,
+              placeholder: "Full legal name of recipient",
+              autoComplete: "name",
+            })}
+            {addressField("email", "Email address", {
+              required: true,
+              type: "email",
+              placeholder: "name@example.com",
+              autoComplete: "email",
+            })}
+            {addressField("phone", "Telephone number", {
+              required: true,
+              type: "tel",
+              placeholder: countryCfg.phonePlaceholder,
+              autoComplete: "tel",
+            })}
+            {addressField("street_address", "Street address", {
+              required: true,
+              wide: true,
+              placeholder: "House number and street name",
+              autoComplete: "street-address",
+            })}
+            {addressField("apartment_suite", "Apartment / suite", {
+              wide: true,
+              placeholder: "Apt, Suite, Unit, Floor",
+            })}
+            {addressField("city", "City", {
+              required: true,
+              placeholder: "City or town",
+              autoComplete: "address-level2",
+            })}
+            {addressField("state_region", countryCfg.regionLabel, {
+              required: true,
+              placeholder: countryCfg.regionPlaceholder,
+              autoComplete: "address-level1",
+            })}
+            {addressField("postal_code", countryCfg.postalLabel, {
+              required: true,
+              wide: true,
+              placeholder: countryCfg.postalPlaceholder,
+              autoComplete: "postal-code",
+            })}
           </div>
 
-          <div className="hidden sm:flex items-center justify-between pt-6 border-t border-[#EEEEEE]">
-            <Link
-              href="/cart"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#EEEEEE] px-5 py-3 text-sm font-medium text-[#171717] hover:bg-neutral-50"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Cart
-            </Link>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800 cursor-pointer"
-            >
-              Continue to Delivery Options
-              <ArrowRight className="h-4 w-4" />
-            </button>
+          <div className="mt-8 hidden items-center justify-between gap-4 border-t border-line pt-6 sm:flex">
+            <ButtonLink href="/cart" variant="ghost">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to cart
+            </ButtonLink>
+            <Button type="submit" size="lg" className="btn-arrow">
+              Continue to delivery
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </div>
         </form>
       )}
 
-      {/* STEP 2: Delivery Options */}
+      {/* STEP 2: Delivery Option — names, times and descriptions come from the admin dashboard */}
       {step === 2 && (
-        <div className="mt-8 space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold text-[#171717]">
-              Select Delivery Option
-            </h2>
-            <p className="text-sm text-[#737373]">
-              Showing available delivery services for{" "}
-              <span className="font-medium text-[#171717]">
-                {countryCfg.name}
-              </span>
-              . Tracking details will appear in your dashboard once dispatched.
-            </p>
-          </div>
+        <div className="mt-8 space-y-5">
+          <p className="text-sm leading-relaxed text-ink-soft">
+            Showing delivery services available for{" "}
+            <span className="font-medium text-ink">{countryCfg.name}</span>. Tracking details appear
+            in your dashboard once your order is dispatched.
+          </p>
 
           {loadingDelivery ? (
             <div className="space-y-3">
-              <div className="skeleton h-20 w-full" />
-              <div className="skeleton h-20 w-full" />
+              <div className="skeleton h-28 w-full" />
+              <div className="skeleton h-28 w-full" />
             </div>
           ) : deliveryOptions.length === 0 ? (
-            <div className="rounded-2xl border border-[#EEEEEE] p-6 text-sm text-[#737373]">
-              No delivery options are currently enabled for {countryCfg.name}.
+            <div className="panel p-6 text-sm text-ink-soft">
+              No delivery options are currently available for {countryCfg.name}.
             </div>
           ) : (
-            <div className="space-y-3">
+            <div role="radiogroup" aria-label="Delivery option" className="grid gap-3 sm:grid-cols-2">
               {deliveryOptions.map((opt) => {
                 const selected = opt.id === selectedDeliveryId;
                 return (
                   <label
                     key={opt.id}
-                    className={`flex items-start justify-between gap-4 rounded-2xl border p-5 cursor-pointer transition-colors ${
-                      selected
-                        ? "border-[#171717] bg-neutral-50/70"
-                        : "border-[#EEEEEE] bg-white hover:border-neutral-300"
-                    }`}
+                    className={cn(
+                      "panel flex cursor-pointer flex-col gap-4 p-5 transition-all duration-300 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink",
+                      selected ? "border-ink shadow-float ring-1 ring-ink" : "hover:-translate-y-0.5"
+                    )}
                   >
-                    <div className="flex items-start gap-3">
-                      <input
-                        type="radio"
-                        name="delivery_option"
-                        checked={selected}
-                        onChange={() => setSelectedDeliveryId(opt.id)}
-                        className="mt-1 h-4 w-4 accent-[#171717]"
-                      />
-                      <div className="space-y-1">
-                        <p className="text-sm font-semibold text-[#171717]">
-                          {opt.name}
-                        </p>
+                    <input
+                      type="radio"
+                      name="delivery_option"
+                      checked={selected}
+                      onChange={() => setSelectedDeliveryId(opt.id)}
+                      className="sr-only"
+                    />
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0 space-y-2">
+                        <p className="text-base font-semibold text-ink">{opt.name}</p>
                         {opt.description && (
-                          <p className="text-xs text-[#737373]">
-                            {opt.description}
-                          </p>
+                          <p className="text-sm leading-relaxed text-ink-soft">{opt.description}</p>
                         )}
-                        <p className="text-xs font-medium text-[#1D437A] bg-[#D9E7FA]/60 inline-block px-2 py-0.5 rounded-md">
-                          Estimated: {opt.estimated_timeframe}
+                        <p className="pill bg-sky text-sky-ink">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          Estimated {opt.estimated_timeframe}
                         </p>
                       </div>
+                      <span className="display shrink-0 text-2xl leading-none text-ink">
+                        {opt.price_usd > 0 ? formatUsd(opt.price_usd) : "Free"}
+                      </span>
                     </div>
-                    <span className="text-sm font-semibold text-[#171717] tabular-nums shrink-0">
-                      {formatUsd(opt.price_usd)}
+                    <span
+                      className={cn(
+                        "flex items-center gap-2 text-xs font-semibold",
+                        selected ? "text-ink" : "text-ink-faint"
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "grid h-5 w-5 place-items-center rounded-full border bg-white",
+                          selected ? "border-ink" : "border-line-strong"
+                        )}
+                      >
+                        {selected && <span className="h-2.5 w-2.5 rounded-full bg-ink" />}
+                      </span>
+                      {selected ? "Selected" : "Select this option"}
                     </span>
                   </label>
                 );
@@ -721,83 +564,86 @@ export function CheckoutFlow({
             </div>
           )}
 
-          <div className="hidden sm:flex items-center justify-between pt-6 border-t border-[#EEEEEE]">
-            <button
-              type="button"
-              onClick={() => setStep(1)}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#EEEEEE] px-5 py-3 text-sm font-medium text-[#171717] hover:bg-neutral-50 cursor-pointer"
+          {deliveryInformation && (
+            <div
+              data-testid="delivery-information"
+              className="flex items-start gap-3 rounded-2xl border border-sky-line bg-sky/50 p-5"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-ink" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink">Delivery information</p>
+                <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink-soft">
+                  {deliveryInformation}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="hidden items-center justify-between gap-4 border-t border-line pt-6 sm:flex">
+            <Button variant="ghost" onClick={() => setStep(1)}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={handleDeliveryContinue}
               disabled={!selectedDelivery}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-40 cursor-pointer"
+              size="lg"
+              className="btn-arrow"
             >
-              Review Order
-              <ArrowRight className="h-4 w-4" />
-            </button>
+              Review order
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </div>
         </div>
       )}
 
       {/* STEP 3: Review & Pay */}
       {step === 3 && (
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 space-y-5">
-            {/* Items */}
-            <div className="rounded-2xl border border-[#EEEEEE] p-5 space-y-4">
-              <h2 className="text-sm font-semibold text-[#171717]">
-                Order Items ({items.length})
-              </h2>
-              <div className="divide-y divide-[#EEEEEE]">
+        <div className="mt-8 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-7">
+            <section className="panel p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-ink">Your checks ({items.length})</h2>
+                <Link href="/cart" className="link-underline text-xs font-semibold text-ink">
+                  Edit cart
+                </Link>
+              </div>
+              <ul className="mt-4 divide-y divide-line">
                 {items.map((item) => (
-                  <div
+                  <li
                     key={item.id}
-                    className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-4 text-sm"
+                    className="flex items-start justify-between gap-4 py-3 text-sm first:pt-0 last:pb-0"
                   >
-                    <div>
-                      <p className="font-medium text-[#171717]">
-                        {item.product_name}
-                      </p>
-                      <p className="text-xs text-[#737373]">
-                        Quantity: {item.quantity} ·{" "}
-                        {formatUsd(item.unit_price_usd)} each
+                    <div className="min-w-0">
+                      <p className="font-medium text-ink">{item.product_name}</p>
+                      <p className="mt-0.5 text-xs text-ink-soft">
+                        Quantity: {item.quantity} · {formatUsd(item.unit_price_usd)} each
                       </p>
                     </div>
-                    <span className="font-semibold text-[#171717] tabular-nums">
+                    <span className="tabular shrink-0 font-semibold text-ink">
                       {formatUsd(item.unit_price_usd * item.quantity)}
                     </span>
-                  </div>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
 
-            {/* Delivery summary */}
-            <div className="rounded-2xl border border-[#EEEEEE] p-5 space-y-3 text-sm">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-[#171717]">
-                  Delivery Destination
-                </h2>
+            <section className="panel p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-semibold text-ink">Delivering to</h2>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="text-xs text-[#737373] hover:text-[#171717] underline cursor-pointer"
+                  className="link-underline cursor-pointer text-xs font-semibold text-ink"
                 >
                   Change
                 </button>
               </div>
-              <div className="text-[#737373] space-y-0.5 text-xs leading-relaxed">
-                <p className="font-medium text-[#171717]">
-                  {address.recipient_name}
-                </p>
+              <div className="mt-3 space-y-0.5 text-sm leading-relaxed text-ink-soft">
+                <p className="font-medium text-ink">{address.recipient_name}</p>
                 <p>
                   {address.street_address}
-                  {address.apartment_suite
-                    ? `, ${address.apartment_suite}`
-                    : ""}
+                  {address.apartment_suite ? `, ${address.apartment_suite}` : ""}
                 </p>
                 <p>
                   {address.city}, {address.state_region} {address.postal_code}
@@ -808,88 +654,70 @@ export function CheckoutFlow({
                 </p>
               </div>
               {selectedDelivery && (
-                <div className="pt-3 border-t border-[#EEEEEE] flex items-center justify-between text-xs">
-                  <div>
-                    <p className="font-medium text-[#171717]">
-                      {selectedDelivery.name}
-                    </p>
-                    <p className="text-[#737373]">
-                      {selectedDelivery.estimated_timeframe}
+                <div className="mt-4 flex items-start justify-between gap-4 border-t border-line pt-4 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium text-ink">{selectedDelivery.name}</p>
+                    <p className="mt-0.5 text-xs text-ink-soft">
+                      Estimated {selectedDelivery.estimated_timeframe}
                     </p>
                   </div>
-                  <span className="font-semibold text-[#171717] tabular-nums">
-                    {formatUsd(selectedDelivery.price_usd)}
+                  <span className="tabular shrink-0 font-semibold text-ink">
+                    {selectedDelivery.price_usd > 0
+                      ? formatUsd(selectedDelivery.price_usd)
+                      : "Free"}
                   </span>
                 </div>
               )}
-            </div>
+            </section>
 
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="inline-flex items-center gap-2 text-sm text-[#737373] hover:text-[#171717] cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Delivery Options
-            </button>
+            <Button variant="ghost" onClick={() => setStep(2)} className="ml-1">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to delivery options
+            </Button>
           </div>
 
-          {/* Currency Conversion & Payment Card */}
-          <aside className="lg:col-span-5 rounded-2xl border border-[#EEEEEE] bg-white p-6 space-y-5 lg:sticky lg:top-24">
-            <h2 className="text-base font-semibold text-[#171717]">
-              Payment Breakdown
-            </h2>
+          {/* Currency conversion & payment */}
+          <aside className="panel space-y-5 p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
+            <h2 className="display text-2xl text-ink">Payment summary</h2>
 
             <div className="space-y-2.5 text-sm">
               <div className="flex items-center justify-between">
-                <span className="text-[#737373]">Products Subtotal</span>
-                <span className="font-medium text-[#171717] tabular-nums">
-                  {formatUsd(totals.subtotalUsd)}
-                </span>
+                <span className="text-ink-soft">Checks subtotal</span>
+                <span className="tabular font-medium text-ink">{formatUsd(totals.subtotalUsd)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#737373]">Delivery</span>
-                <span className="font-medium text-[#171717] tabular-nums">
-                  {formatUsd(totals.deliveryUsd)}
-                </span>
+                <span className="text-ink-soft">Delivery</span>
+                <span className="tabular font-medium text-ink">{formatUsd(totals.deliveryUsd)}</span>
               </div>
-              <div className="flex items-center justify-between pt-2.5 border-t border-[#EEEEEE]">
-                <span className="font-medium text-[#171717]">Total (USD)</span>
-                <span
-                  data-testid="checkout-total-usd"
-                  className="font-semibold text-[#171717] tabular-nums"
-                >
+              <div className="flex items-center justify-between border-t border-line pt-2.5">
+                <span className="font-medium text-ink">Total (USD)</span>
+                <span data-testid="checkout-total-usd" className="tabular font-semibold text-ink">
                   {formatUsd(totals.totalUsd)}
                 </span>
               </div>
             </div>
 
-            {/* USD -> NGN Conversion Panel */}
-            <div className="rounded-xl bg-[#DCEFE8]/45 border border-[#DCEFE8] p-4 space-y-1.5">
-              <div className="flex items-center justify-between text-xs text-[#14533D]">
-                <span>Exchange Rate</span>
-                <span
-                  data-testid="checkout-exchange-rate"
-                  className="font-medium tabular-nums"
-                >
-                  {exchangeRate
-                    ? `$1.00 = ${formatNgn(exchangeRate.rate)}`
-                    : "Not available"}
+            {/* USD -> NGN conversion */}
+            <div className="space-y-2 rounded-2xl border border-mint-line bg-mint/60 p-4">
+              <div className="flex items-center justify-between text-xs text-mint-ink">
+                <span>Exchange rate</span>
+                <span data-testid="checkout-exchange-rate" className="tabular font-medium">
+                  {exchangeRate ? `$1.00 = ${formatNgn(exchangeRate.rate)}` : "Not available"}
                 </span>
               </div>
               <div className="flex items-baseline justify-between pt-1">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#14533D]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-mint-ink">
                   Payable in NGN
                 </span>
                 <span
                   data-testid="checkout-total-ngn"
-                  className="text-xl font-semibold text-[#171717] tabular-nums"
+                  className="tabular text-2xl font-semibold tracking-tight text-ink"
                 >
                   {totals.totalNgn === null ? "—" : formatNgn(totals.totalNgn)}
                 </span>
               </div>
-              <p className="text-[11px] text-[#14533D]/85">
-                Rate snapshot is saved with your order upon checkout.
+              <p className="text-xs leading-relaxed text-mint-ink/85">
+                The rate is saved with your order when you check out.
               </p>
             </div>
 
@@ -897,71 +725,59 @@ export function CheckoutFlow({
             {rateUnavailable && (
               <div
                 data-testid="exchange-rate-unavailable-notice"
-                className="rounded-xl border border-[#EED9A7] bg-[#FBF5E6] p-4 space-y-2 text-xs text-[#7A5B1A]"
+                className="space-y-2 rounded-2xl border border-gold-line bg-gold-soft p-4 text-xs text-gold-ink"
               >
                 <div className="flex items-center gap-2 font-semibold">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Currency conversion unavailable</span>
                 </div>
                 <p className="leading-relaxed">
-                  No active USD to NGN exchange rate is set, so the payable Naira
-                  amount cannot be calculated. A Checkly administrator must set
-                  the rate before payment can proceed.
+                  No active USD to NGN exchange rate is set, so the payable Naira amount cannot be
+                  calculated. A Checkly administrator must set the rate before payment can proceed.
                 </p>
               </div>
             )}
 
-            {/* Sign-in gate when Supabase is configured but user is signed out */}
+            {/* Sign-in gate when Supabase is configured but the customer is signed out */}
             {integrations.supabase.configured && !user && (
-              <div className="rounded-xl border border-[#EED9A7] bg-[#FBF5E6] p-4 space-y-3">
-                <div className="flex items-start gap-2 text-xs text-[#7A5B1A]">
-                  <Lock className="h-4 w-4 shrink-0 mt-0.5" />
-                  <p className="leading-relaxed">
-                    Sign in or create a free Checkly account to place your order
-                    and track delivery progress. Your cart and address are saved.
+              <div className="space-y-3 rounded-2xl border border-gold-line bg-gold-soft p-4">
+                <div className="flex items-start gap-2 text-xs leading-relaxed text-gold-ink">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <p>
+                    Sign in or create a free Checkly account to place your order and track delivery
+                    progress. Your cart and address are saved.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/auth/login?next=/checkout"
-                    className="flex-1 inline-flex items-center justify-center rounded-lg bg-[#171717] px-3 py-2 text-xs font-medium text-white"
-                  >
+                <div className="grid grid-cols-2 gap-2">
+                  <ButtonLink href="/auth/login?next=/checkout" size="sm">
                     Sign In
-                  </Link>
-                  <Link
-                    href="/auth/register?next=/checkout"
-                    className="flex-1 inline-flex items-center justify-center rounded-lg border border-[#171717] bg-white px-3 py-2 text-xs font-medium text-[#171717]"
-                  >
+                  </ButtonLink>
+                  <ButtonLink href="/auth/register?next=/checkout" variant="secondary" size="sm">
                     Create Account
-                  </Link>
+                  </ButtonLink>
                 </div>
               </div>
             )}
 
-            {/* Honest Missing Credentials Status (Never simulates live payments!) */}
-            {(!integrations.flutterwave.configured ||
-              !integrations.supabase.configured) && (
+            {/* Honest missing-credentials status: live payments are never simulated */}
+            {(!integrations.flutterwave.configured || !integrations.supabase.configured) && (
               <div
                 data-testid="missing-credentials-notice"
-                className="rounded-xl border border-[#EED9A7] bg-[#FBF5E6] p-4 space-y-2 text-xs text-[#7A5B1A]"
+                className="space-y-2 rounded-2xl border border-gold-line bg-gold-soft p-4 text-xs text-gold-ink"
               >
                 <div className="flex items-center gap-2 font-semibold">
-                  <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>Gateway Configuration Required</span>
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Gateway configuration required</span>
                 </div>
                 <p className="leading-relaxed">
-                  Live NGN payment initialization is disabled until server
-                  credentials are configured. No fake payment will be simulated.
+                  Live NGN payment initialization is disabled until server credentials are
+                  configured. No fake payment will be simulated.
                 </p>
-                <ul className="list-disc pl-4 space-y-0.5 font-mono text-[11px]">
+                <ul className="list-disc space-y-0.5 pl-4 font-mono text-[11px]">
                   {!integrations.supabase.configured &&
-                    integrations.supabase.missingKeys.map((k) => (
-                      <li key={k}>{k}</li>
-                    ))}
+                    integrations.supabase.missingKeys.map((k) => <li key={k}>{k}</li>)}
                   {!integrations.flutterwave.configured &&
-                    integrations.flutterwave.missingKeys.map((k) => (
-                      <li key={k}>{k}</li>
-                    ))}
+                    integrations.flutterwave.missingKeys.map((k) => <li key={k}>{k}</li>)}
                 </ul>
               </div>
             )}
@@ -969,75 +785,71 @@ export function CheckoutFlow({
             {submitError && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 flex items-start gap-2"
+                className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs leading-relaxed text-red-800"
               >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{submitError}</span>
               </div>
             )}
 
-            <button
-              type="button"
+            <Button
               onClick={handleProceedToFlutterwave}
               disabled={!canPayOnline || submitting}
+              size="lg"
               data-testid="pay-flutterwave-btn"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 py-3.5 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              className="w-full"
             >
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   Connecting to Flutterwave...
                 </>
               ) : (
                 <>
-                  <ShieldCheck className="h-4 w-4" />
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   {canPayOnline
                     ? `Pay ${formatNgn(totals.totalNgn ?? 0)} with Flutterwave`
-                    : rateUnavailable && user
+                    : !integrations.supabase.configured || !integrations.flutterwave.configured
+                    ? "Payment Awaiting Gateway Credentials"
+                    : !user
+                    ? "Sign in to pay"
+                    : rateUnavailable
                     ? "Payment Unavailable — Rate Not Set"
-                    : "Payment Awaiting Gateway Credentials"}
+                    : "Payment unavailable"}
                 </>
               )}
-            </button>
+            </Button>
 
-            <p className="text-[11px] text-center text-[#737373]">
-              Payments are verified server-side with Flutterwave before an order
-              is marked as paid.
+            <p className="text-center text-[11px] leading-relaxed text-ink-soft">
+              Payments are verified server-side with Flutterwave before an order is marked as paid.
             </p>
           </aside>
         </div>
       )}
 
-      {/* Mobile sticky Continue footer for Steps 1 & 2 */}
+      {/* Phone: the next action stays within reach of the thumb on steps 1 and 2 */}
       {step < 3 && (
-        <div className="sm:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#EEEEEE] bg-white/95 backdrop-blur px-4 py-3">
-          <div className="flex items-center justify-between gap-3">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur sm:hidden">
+          <div className="mx-auto flex max-w-[76rem] items-center justify-between gap-3">
             {step === 2 ? (
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                className="rounded-xl border border-[#EEEEEE] px-4 py-3 text-sm font-medium text-[#171717]"
-              >
+              <Button variant="secondary" onClick={() => setStep(1)}>
                 Back
-              </button>
+              </Button>
             ) : (
               <div>
-                <p className="text-[11px] text-[#737373]">Subtotal</p>
-                <p className="text-sm font-semibold text-[#171717] tabular-nums">
-                  {formatUsd(subtotalUsd)}
+                <p className="text-[11px] font-medium uppercase tracking-wider text-ink-soft">
+                  Subtotal
                 </p>
+                <p className="tabular text-sm font-semibold text-ink">{formatUsd(subtotalUsd)}</p>
               </div>
             )}
-            <button
-              type="button"
-              onClick={() =>
-                step === 1 ? handleAddressContinue() : handleDeliveryContinue()
-              }
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] px-5 py-3 text-sm font-medium text-white"
+            <Button
+              onClick={() => (step === 1 ? handleAddressContinue() : handleDeliveryContinue())}
+              className="flex-1"
             >
               Continue
-              <ArrowRight className="h-4 w-4" />
-            </button>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </div>
         </div>
       )}

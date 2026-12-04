@@ -1,15 +1,19 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  CheckCircle2,
-  Loader2,
-  Plus,
-  Save,
-  Trash2,
-  AlertCircle,
-} from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/Section";
 import { formatUsd } from "@/lib/currency/converter";
+import {
+  DEFAULT_QUANTITY_OPTIONS,
+  MAX_QUANTITY,
+  MIN_QUANTITY,
+  detectQuantityMode,
+  parseQuantityList,
+  quantityLabel,
+  rangeToOptions,
+} from "@/lib/catalog/quantity";
 import type {
   FieldType,
   PreviewLayout,
@@ -17,6 +21,132 @@ import type {
   ProductCategory,
   ProductFormField,
 } from "@/types/checkly";
+import { cn } from "@/lib/utils";
+
+type QuantityMode = "range" | "custom";
+
+function toInt(raw: string): number {
+  const value = Number.parseInt(raw, 10);
+  return Number.isFinite(value) ? value : Number.NaN;
+}
+
+/** Min / max inputs, or a list of specific quantities — whatever suits the check type. */
+function QuantityRuleEditor({
+  mode,
+  onModeChange,
+  min,
+  max,
+  onMinChange,
+  onMaxChange,
+  list,
+  onListChange,
+}: {
+  mode: QuantityMode;
+  onModeChange: (mode: QuantityMode) => void;
+  min: string;
+  max: string;
+  onMinChange: (value: string) => void;
+  onMaxChange: (value: string) => void;
+  list: string;
+  onListChange: (value: string) => void;
+}) {
+  const options =
+    mode === "range" ? rangeToOptions(toInt(min), toInt(max)) : parseQuantityList(list);
+  const rangeError =
+    mode === "range" &&
+    (toInt(min) < MIN_QUANTITY || toInt(max) > MAX_QUANTITY || toInt(max) < toInt(min));
+
+  return (
+    <div className="sheet p-5" data-testid="quantity-rule-editor">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">Quantity rule</h3>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">
+            Set per check type. Customers choose from exactly these quantities, and orders with
+            any other quantity are rejected.
+          </p>
+        </div>
+        <div role="radiogroup" aria-label="Quantity rule type" className="flex shrink-0 gap-1.5">
+          {(
+            [
+              ["range", "Range (min–max)"],
+              ["custom", "Specific quantities"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={mode === value}
+              onClick={() => onModeChange(value)}
+              className="choice px-3.5 py-1.5 text-xs"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {mode === "range" ? (
+        <div className="mt-4 grid gap-4 sm:grid-cols-[10rem_10rem]">
+          <label className="block space-y-1.5 text-xs font-medium text-ink">
+            Minimum quantity
+            <input
+              type="number"
+              inputMode="numeric"
+              min={MIN_QUANTITY}
+              max={MAX_QUANTITY}
+              value={min}
+              onChange={(event) => onMinChange(event.target.value)}
+              className="field tabular-nums"
+            />
+          </label>
+          <label className="block space-y-1.5 text-xs font-medium text-ink">
+            Maximum quantity
+            <input
+              type="number"
+              inputMode="numeric"
+              min={MIN_QUANTITY}
+              max={MAX_QUANTITY}
+              value={max}
+              onChange={(event) => onMaxChange(event.target.value)}
+              className="field tabular-nums"
+            />
+          </label>
+        </div>
+      ) : (
+        <label className="mt-4 block space-y-1.5 text-xs font-medium text-ink">
+          Allowed quantities (comma separated)
+          <input
+            type="text"
+            value={list}
+            onChange={(event) => onListChange(event.target.value)}
+            placeholder="e.g. 1, 2, 3, 5"
+            className="field"
+          />
+        </label>
+      )}
+
+      <div
+        className={cn(
+          "mt-4 rounded-2xl px-4 py-3 text-xs",
+          options.length > 0 && !rangeError ? "bg-mint/60 text-mint-ink" : "bg-red-50 text-red-700"
+        )}
+      >
+        {options.length > 0 && !rangeError ? (
+          <>
+            <span className="font-semibold">Customers will see:</span> {quantityLabel(options)}{" "}
+            — {options.join(", ")}
+          </>
+        ) : (
+          <>
+            Enter a minimum and maximum between {MIN_QUANTITY} and {MAX_QUANTITY} (minimum first).
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -36,7 +166,10 @@ export default function AdminProductsPage() {
   const [priceUsd, setPriceUsd] = useState("20");
   const [previewLayout, setPreviewLayout] =
     useState<PreviewLayout>("personal-single");
-  const [quantityCsv, setQuantityCsv] = useState("2,3,4,5,6");
+  const [quantityMode, setQuantityMode] = useState<QuantityMode>("range");
+  const [quantityMin, setQuantityMin] = useState("1");
+  const [quantityMax, setQuantityMax] = useState("6");
+  const [quantityList, setQuantityList] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [fields, setFields] = useState<ProductFormField[]>([]);
 
@@ -73,7 +206,10 @@ export default function AdminProductsPage() {
     setInstructions(p.instructions);
     setPriceUsd(String(p.price_usd));
     setPreviewLayout(p.preview_layout);
-    setQuantityCsv(p.quantity_options.join(", "));
+    setQuantityMode(detectQuantityMode(p.quantity_options));
+    setQuantityMin(String(p.quantity_options[0] ?? MIN_QUANTITY));
+    setQuantityMax(String(p.quantity_options[p.quantity_options.length - 1] ?? MIN_QUANTITY));
+    setQuantityList(p.quantity_options.join(", "));
     setIsActive(p.is_active);
     setFields(p.fields ?? []);
     setFeedback(null);
@@ -101,17 +237,27 @@ export default function AdminProductsPage() {
 
   const selectedProduct = products.find((p) => p.id === selectedId) ?? null;
 
+  /** The list that will be saved for the product, per the admin's current inputs. */
+  const resolveQuantityOptions = (): number[] =>
+    quantityMode === "range"
+      ? rangeToOptions(toInt(quantityMin), toInt(quantityMax))
+      : parseQuantityList(quantityList);
+
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProduct) return;
 
+    const parsedQty = resolveQuantityOptions();
+    if (parsedQty.length === 0) {
+      setFeedback({
+        type: "err",
+        text: "Set a valid quantity rule before saving (between 1 and 99).",
+      });
+      return;
+    }
+
     setSaving(true);
     setFeedback(null);
-
-    const parsedQty = quantityCsv
-      .split(",")
-      .map((s) => Number.parseInt(s.trim(), 10))
-      .filter((n) => Number.isFinite(n) && n > 0);
 
     try {
       const res = await fetch(`/api/admin/products/${selectedProduct.id}`, {
@@ -124,8 +270,7 @@ export default function AdminProductsPage() {
           instructions: instructions.trim(),
           price_usd: Number.parseFloat(priceUsd) || 0,
           preview_layout: previewLayout,
-          quantity_options:
-            parsedQty.length > 0 ? parsedQty : selectedProduct.quantity_options,
+          quantity_options: parsedQty,
           is_active: isActive,
           fields: fields.map((f, idx) => ({
             field_key: f.field_key.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_"),
@@ -148,7 +293,7 @@ export default function AdminProductsPage() {
       } else {
         setFeedback({
           type: "ok",
-          text: "Product details and form fields saved.",
+          text: "Saved. The storefront now uses these prices, quantities and form fields.",
         });
         await loadProducts(selectedProduct.id);
       }
@@ -181,11 +326,8 @@ export default function AdminProductsPage() {
               : newCategory === "bill_pay_checks"
               ? "bill-pay"
               : "personal-single",
-          quantity_options:
-            newCategory === "personal_single" ||
-            newCategory === "business_checks"
-              ? [2, 3, 4, 5, 6]
-              : [1, 2, 3, 5],
+          // New checks start at 1–6; the rule can be changed on its own afterwards.
+          quantity_options: [...DEFAULT_QUANTITY_OPTIONS],
         }),
       });
       const json = await res.json();
@@ -228,91 +370,89 @@ export default function AdminProductsPage() {
     ]);
   };
 
+  const updateField = (index: number, patch: Partial<ProductFormField>) =>
+    setFields((prev) => prev.map((f, i) => (i === index ? { ...f, ...patch } : f)));
+
+  const smallLabel = "block space-y-1.5 text-xs font-medium text-ink";
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#EEEEEE]">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#171717]">
-            Product Management
-          </h1>
-          <p className="text-sm text-[#737373] mt-1">
-            Configure USD prices, availability, quantity rules, preview layouts,
-            and dynamic form fields.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreatingNew((p) => !p)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2.5 text-xs font-medium text-white hover:bg-neutral-800 cursor-pointer"
-        >
-          <Plus className="h-4 w-4" />
-          Add Product
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="Catalog"
+        title="Products"
+        description="Set USD prices, availability, the quantity rule, the preview layout and the form fields for each check type."
+        actions={
+          <Button onClick={() => setCreatingNew((p) => !p)}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add Product
+          </Button>
+        }
+      />
 
       {creatingNew && (
-        <form
-          onSubmit={handleCreateProduct}
-          className="rounded-2xl border border-[#EEEEEE] bg-neutral-50/70 p-5 space-y-4"
-        >
-          <h2 className="text-sm font-semibold text-[#171717]">
-            Create New Product
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              type="text"
-              required
-              placeholder="Product Name"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="h-10 rounded-xl border border-[#EEEEEE] bg-white px-3 text-sm"
-            />
-            <input
-              type="text"
-              required
-              placeholder="slug-name (lowercase, hyphens)"
-              value={newSlug}
-              onChange={(e) => setNewSlug(e.target.value)}
-              className="h-10 rounded-xl border border-[#EEEEEE] bg-white px-3 text-sm font-mono"
-            />
-            <select
-              value={newCategory}
-              onChange={(e) =>
-                setNewCategory(e.target.value as ProductCategory)
-              }
-              className="h-10 rounded-xl border border-[#EEEEEE] bg-white px-3 text-sm"
-            >
-              <option value="personal_single">Personal Single Checks</option>
-              <option value="business_checks">Business Checks</option>
-              <option value="cashiers_checks">Cashier&apos;s Checks</option>
-              <option value="bill_pay_checks">Bill Pay Checks</option>
-            </select>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              required
-              placeholder="Unit Price (USD)"
-              value={newPrice}
-              onChange={(e) => setNewPrice(e.target.value)}
-              className="h-10 rounded-xl border border-[#EEEEEE] bg-white px-3 text-sm"
-            />
+        <form onSubmit={handleCreateProduct} className="panel-soft space-y-4 p-5 sm:p-6">
+          <h2 className="text-sm font-semibold text-ink">Create a new check type</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className={smallLabel}>
+              Product name
+              <input
+                type="text"
+                required
+                placeholder="Product Name"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="field"
+              />
+            </label>
+            <label className={smallLabel}>
+              URL slug (lowercase, hyphens)
+              <input
+                type="text"
+                required
+                placeholder="slug-name"
+                value={newSlug}
+                onChange={(e) => setNewSlug(e.target.value)}
+                className="field font-mono"
+              />
+            </label>
+            <label className={smallLabel}>
+              Category
+              <select
+                value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value as ProductCategory)}
+                className="field"
+              >
+                <option value="personal_single">Personal Single Checks</option>
+                <option value="business_checks">Business Checks</option>
+                <option value="cashiers_checks">Cashier&apos;s Checks</option>
+                <option value="bill_pay_checks">Bill Pay Checks</option>
+              </select>
+            </label>
+            <label className={smallLabel}>
+              Unit price (USD)
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={newPrice}
+                onChange={(e) => setNewPrice(e.target.value)}
+                className="field tabular-nums"
+              />
+            </label>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-[#171717] px-4 py-2 text-xs font-medium text-white cursor-pointer"
-            >
+          <p className="text-xs text-ink-soft">
+            New checks start with a quantity rule of 1 to 6. Change it on the product page
+            straight after creating.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" disabled={saving}>
+              {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               Create Product
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreatingNew(false)}
-              className="rounded-xl border border-[#EEEEEE] bg-white px-4 py-2 text-xs font-medium text-[#737373]"
-            >
+            </Button>
+            <Button variant="ghost" onClick={() => setCreatingNew(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -321,18 +461,15 @@ export default function AdminProductsPage() {
         <div className="skeleton h-64 w-full" />
       ) : (
         <div className="space-y-6">
-          {/* Product selector pills */}
-          <div className="flex flex-wrap gap-2">
+          {/* Product selector */}
+          <div className="no-scrollbar -mx-px flex gap-2 overflow-x-auto px-px pb-1">
             {products.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => selectProduct(p)}
-                className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                  p.id === selectedId
-                    ? "border-[#171717] bg-[#171717] text-white"
-                    : "border-[#EEEEEE] bg-white text-[#171717] hover:bg-neutral-50"
-                }`}
+                aria-pressed={p.id === selectedId}
+                className="choice shrink-0 whitespace-nowrap text-xs"
               >
                 {p.name} · {formatUsd(p.price_usd)}
                 {!p.is_active ? " (Inactive)" : ""}
@@ -341,27 +478,20 @@ export default function AdminProductsPage() {
           </div>
 
           {selectedProduct && (
-            <form
-              onSubmit={handleSaveProduct}
-              className="rounded-2xl border border-[#EEEEEE] bg-white p-6 space-y-6"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#171717]">
-                    Product Name
-                  </label>
+            <form onSubmit={handleSaveProduct} className="panel space-y-6 p-5 sm:p-7">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className={smallLabel}>
+                  Product name
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+                    className="field"
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#171717]">
-                    Unit Price (USD)
-                  </label>
+                </label>
+                <label className={smallLabel}>
+                  Unit price (USD)
                   <input
                     type="number"
                     step="0.01"
@@ -369,234 +499,203 @@ export default function AdminProductsPage() {
                     required
                     value={priceUsd}
                     onChange={(e) => setPriceUsd(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm tabular-nums"
+                    className="field tabular-nums"
                   />
-                </div>
+                </label>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#171717]">
-                    Preview Layout
-                  </label>
+                <label className={smallLabel}>
+                  Preview layout
                   <select
                     value={previewLayout}
-                    onChange={(e) =>
-                      setPreviewLayout(e.target.value as PreviewLayout)
-                    }
-                    className="w-full h-11 rounded-xl border border-[#EEEEEE] bg-white px-3.5 text-sm"
+                    onChange={(e) => setPreviewLayout(e.target.value as PreviewLayout)}
+                    className="field"
                   >
                     <option value="personal-single">Personal Single</option>
                     <option value="business-voucher">Business Voucher</option>
                     <option value="cashiers-check">Cashier&apos;s Check</option>
                     <option value="bill-pay">Bill Pay</option>
                   </select>
+                </label>
+
+                <div className="flex items-end pb-2.5">
+                  <label className="flex items-center gap-2.5 text-sm text-ink">
+                    <input
+                      id="prod-active"
+                      type="checkbox"
+                      checked={isActive}
+                      onChange={(e) => setIsActive(e.target.checked)}
+                      className="h-4 w-4 accent-[#171717]"
+                    />
+                    Product active and visible to customers
+                  </label>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#171717]">
-                    Quantity Options{" "}
-                    {selectedProduct.quantity_locked && (
-                      <span className="text-[#737373]">(Fixed 2–6)</span>
-                    )}
-                  </label>
-                  <input
-                    type="text"
-                    disabled={selectedProduct.quantity_locked}
-                    value={quantityCsv}
-                    onChange={(e) => setQuantityCsv(e.target.value)}
-                    placeholder="e.g. 1, 2, 3, 5"
-                    className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm disabled:bg-neutral-50 disabled:text-[#737373]"
-                  />
-                </div>
-
-                <div className="sm:col-span-2 space-y-1.5">
-                  <label className="text-xs font-medium text-[#171717]">
-                    Short Description
-                  </label>
+                <label className={cn(smallLabel, "sm:col-span-2")}>
+                  Short description
                   <input
                     type="text"
                     value={shortDesc}
                     onChange={(e) => setShortDesc(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+                    className="field"
                   />
-                </div>
+                </label>
 
-                <div className="sm:col-span-2 space-y-1.5">
-                  <label className="text-xs font-medium text-[#171717]">
-                    Form Instructions
-                  </label>
+                <label className={cn(smallLabel, "sm:col-span-2")}>
+                  Full description
+                  <textarea
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    className="field"
+                  />
+                </label>
+
+                <label className={cn(smallLabel, "sm:col-span-2")}>
+                  Form instructions (shown above the order form)
                   <input
                     type="text"
                     value={instructions}
                     onChange={(e) => setInstructions(e.target.value)}
-                    className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+                    className="field"
                   />
-                </div>
-
-                <div className="sm:col-span-2 flex items-center gap-2">
-                  <input
-                    id="prod-active"
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="h-4 w-4 accent-[#171717]"
-                  />
-                  <label
-                    htmlFor="prod-active"
-                    className="text-sm text-[#171717]"
-                  >
-                    Product active and visible to customers
-                  </label>
-                </div>
+                </label>
               </div>
 
-              {/* Dynamic Form Fields Editor */}
-              <div className="pt-5 border-t border-[#EEEEEE] space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-[#171717]">
-                    Configurable Form Fields ({fields.length})
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={addFormField}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#EEEEEE] px-3 py-1.5 text-xs font-medium text-[#171717] hover:bg-neutral-50 cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
+              <QuantityRuleEditor
+                mode={quantityMode}
+                onModeChange={setQuantityMode}
+                min={quantityMin}
+                max={quantityMax}
+                onMinChange={setQuantityMin}
+                onMaxChange={setQuantityMax}
+                list={quantityList}
+                onListChange={setQuantityList}
+              />
+
+              {/* Dynamic form fields */}
+              <div className="space-y-4 border-t border-line pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-ink">
+                      Form fields ({fields.length})
+                    </h2>
+                    <p className="mt-0.5 text-xs text-ink-soft">
+                      The questions customers answer for this check, in this order.
+                    </p>
+                  </div>
+                  <Button type="button" variant="secondary" size="sm" onClick={addFormField}>
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     Add Field
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="space-y-3">
                   {fields.map((field, idx) => (
                     <div
                       key={`${field.id}-${idx}`}
-                      className="rounded-xl border border-[#EEEEEE] bg-neutral-50/50 p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+                      className="sheet grid grid-cols-1 items-end gap-3 bg-canvas/60 p-4 sm:grid-cols-12"
                     >
-                      <input
-                        type="text"
-                        value={field.label}
-                        onChange={(e) =>
-                          setFields((prev) =>
-                            prev.map((f, i) =>
-                              i === idx ? { ...f, label: e.target.value } : f
-                            )
-                          )
-                        }
-                        placeholder="Field Label"
-                        className="sm:col-span-3 h-9 rounded-lg border border-[#EEEEEE] bg-white px-2.5 text-xs"
-                      />
-                      <input
-                        type="text"
-                        value={field.field_key}
-                        onChange={(e) =>
-                          setFields((prev) =>
-                            prev.map((f, i) =>
-                              i === idx
-                                ? { ...f, field_key: e.target.value }
-                                : f
-                            )
-                          )
-                        }
-                        placeholder="field_key"
-                        className="sm:col-span-2 h-9 rounded-lg border border-[#EEEEEE] bg-white px-2.5 text-xs font-mono"
-                      />
-                      <select
-                        value={field.field_type}
-                        onChange={(e) =>
-                          setFields((prev) =>
-                            prev.map((f, i) =>
-                              i === idx
-                                ? {
-                                    ...f,
-                                    field_type: e.target.value as FieldType,
-                                  }
-                                : f
-                            )
-                          )
-                        }
-                        className="sm:col-span-2 h-9 rounded-lg border border-[#EEEEEE] bg-white px-2 text-xs"
-                      >
-                        <option value="text">Text</option>
-                        <option value="currency">Currency</option>
-                        <option value="date">Date</option>
-                        <option value="number">Number</option>
-                        <option value="select">Dropdown</option>
-                        <option value="textarea">Textarea</option>
-                        <option value="address">Address</option>
-                      </select>
-                      <input
-                        type="text"
-                        value={field.section}
-                        onChange={(e) =>
-                          setFields((prev) =>
-                            prev.map((f, i) =>
-                              i === idx ? { ...f, section: e.target.value } : f
-                            )
-                          )
-                        }
-                        placeholder="Section"
-                        className="sm:col-span-2 h-9 rounded-lg border border-[#EEEEEE] bg-white px-2.5 text-xs"
-                      />
-                      <label className="sm:col-span-2 flex items-center gap-1.5 text-xs text-[#171717]">
+                      <label className={cn(smallLabel, "sm:col-span-3")}>
+                        Label
+                        <input
+                          type="text"
+                          value={field.label}
+                          onChange={(e) => updateField(idx, { label: e.target.value })}
+                          placeholder="Field Label"
+                          className="field"
+                        />
+                      </label>
+                      <label className={cn(smallLabel, "sm:col-span-3")}>
+                        Field key
+                        <input
+                          type="text"
+                          value={field.field_key}
+                          onChange={(e) => updateField(idx, { field_key: e.target.value })}
+                          placeholder="field_key"
+                          className="field font-mono"
+                        />
+                      </label>
+                      <label className={cn(smallLabel, "sm:col-span-2")}>
+                        Type
+                        <select
+                          value={field.field_type}
+                          onChange={(e) =>
+                            updateField(idx, { field_type: e.target.value as FieldType })
+                          }
+                          className="field"
+                        >
+                          <option value="text">Text</option>
+                          <option value="currency">Currency</option>
+                          <option value="date">Date</option>
+                          <option value="number">Number</option>
+                          <option value="select">Dropdown</option>
+                          <option value="textarea">Textarea</option>
+                          <option value="address">Address</option>
+                        </select>
+                      </label>
+                      <label className={cn(smallLabel, "sm:col-span-2")}>
+                        Section
+                        <input
+                          type="text"
+                          value={field.section}
+                          onChange={(e) => updateField(idx, { section: e.target.value })}
+                          placeholder="Section"
+                          className="field"
+                        />
+                      </label>
+                      <label className="flex items-center gap-2 pb-3 text-xs font-medium text-ink sm:col-span-1 sm:justify-center">
                         <input
                           type="checkbox"
                           checked={field.is_required}
-                          onChange={(e) =>
-                            setFields((prev) =>
-                              prev.map((f, i) =>
-                                i === idx
-                                  ? { ...f, is_required: e.target.checked }
-                                  : f
-                              )
-                            )
-                          }
+                          onChange={(e) => updateField(idx, { is_required: e.target.checked })}
                           className="accent-[#171717]"
                         />
                         Required
                       </label>
                       <button
                         type="button"
-                        onClick={() =>
-                          setFields((prev) => prev.filter((_, i) => i !== idx))
-                        }
+                        onClick={() => setFields((prev) => prev.filter((_, i) => i !== idx))}
                         aria-label="Remove field"
-                        className="sm:col-span-1 inline-flex items-center justify-center h-9 rounded-lg text-red-700 hover:bg-red-50 cursor-pointer"
+                        className="inline-flex h-11 items-center justify-center rounded-full px-3 text-red-700 transition-colors hover:bg-red-50 sm:col-span-1"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {feedback && (
-                <div
-                  className={`rounded-xl px-4 py-3 text-xs flex items-center gap-2 ${
-                    feedback.type === "ok"
-                      ? "bg-[#DCEFE8]/60 text-[#14533D]"
-                      : "bg-red-50 text-red-800"
-                  }`}
-                >
-                  {feedback.type === "ok" ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4" />
-                  )}
-                  <span>{feedback.text}</span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-5 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
-              >
-                {saving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+              <div className="flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+                {feedback ? (
+                  <div
+                    role={feedback.type === "ok" ? "status" : "alert"}
+                    className={cn(
+                      "flex items-start gap-2 rounded-2xl px-4 py-3 text-sm",
+                      feedback.type === "ok" ? "bg-mint text-mint-ink" : "bg-red-50 text-red-700"
+                    )}
+                  >
+                    {feedback.type === "ok" ? (
+                      <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{feedback.text}</span>
+                  </div>
                 ) : (
-                  <Save className="h-4 w-4" />
+                  <p className="inline-flex items-center gap-2 text-xs text-ink-soft">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    Changes go live as soon as you save.
+                  </p>
                 )}
-                Save Product Configuration
-              </button>
+                <Button type="submit" disabled={saving} size="lg">
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  Save Product
+                </Button>
+              </div>
             </form>
           )}
         </div>

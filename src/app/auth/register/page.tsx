@@ -75,7 +75,7 @@ function RegisterForm() {
       supabaseConfigured={configured}
     >
       {confirmationSent ? (
-        <div className="rounded-xl border border-[#DCEFE8] bg-[#DCEFE8]/45 p-5 space-y-2 text-sm text-[#14533D]">
+        <div className="rounded-xl border border-mint bg-mint/45 p-5 space-y-2 text-sm text-mint-ink">
           <div className="flex items-center gap-2 font-semibold">
             <CheckCircle2 className="h-4 w-4" />
             <span>Check your email</span>
@@ -90,7 +90,7 @@ function RegisterForm() {
           <div className="space-y-1.5">
             <label
               htmlFor="reg-name"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               Full name
             </label>
@@ -101,14 +101,14 @@ function RegisterForm() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Jordan Taylor"
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field w-full"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="reg-email"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               Email address
             </label>
@@ -120,14 +120,14 @@ function RegisterForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field w-full"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="reg-password"
-              className="text-sm font-medium text-[#171717]"
+              className="text-sm font-medium text-ink"
             >
               Password
             </label>
@@ -140,7 +140,7 @@ function RegisterForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field w-full"
             />
           </div>
 
@@ -157,19 +157,19 @@ function RegisterForm() {
           <button
             type="submit"
             disabled={loading || !configured}
-            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-[#171717] text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-45 cursor-pointer"
+            className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-ink text-sm font-medium text-white hover:bg-ink-strong disabled:opacity-45 cursor-pointer"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
             Create Account
           </button>
 
-          <p className="text-center text-xs text-[#737373] pt-2">
+          <p className="text-center text-xs text-ink-soft pt-2">
             Already have an account?{" "}
             <Link
               href={`/auth/login${
                 nextParam ? `?next=${encodeURIComponent(safeNext)}` : ""
               }`}
-              className="font-medium text-[#171717] hover:underline"
+              className="font-medium text-ink hover:underline"
             >
               Sign in
             </Link>

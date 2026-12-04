@@ -3,6 +3,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/config/env";
 import {
+  DEFAULT_QUANTITY_OPTIONS,
+  normalizeQuantityOptions,
+} from "@/lib/catalog/quantity";
+import {
   DEFAULT_DELIVERY_OPTIONS,
   DEFAULT_EXCHANGE_RATE,
   DEFAULT_PRODUCTS,
@@ -73,9 +77,9 @@ export async function getProducts(options?: {
       instructions: row.instructions ?? "",
       price_usd: Number(row.price_usd),
       preview_layout: row.preview_layout,
-      quantity_options: Array.isArray(row.quantity_options)
-        ? row.quantity_options.map(Number)
-        : [2, 3, 4, 5, 6],
+      quantity_options: normalizeQuantityOptions(row.quantity_options).length
+        ? normalizeQuantityOptions(row.quantity_options)
+        : [...DEFAULT_QUANTITY_OPTIONS],
       quantity_locked: Boolean(row.quantity_locked),
       is_active: Boolean(row.is_active),
       sort_order: Number(row.sort_order ?? 0),

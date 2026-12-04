@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDeliveryOptions } from "@/lib/data/store";
+import { getDeliveryInformation } from "@/lib/catalog/settings";
 import type { SupportedCountry } from "@/types/checkly";
+
+export const dynamic = "force-dynamic";
 
 const VALID_COUNTRIES: SupportedCountry[] = ["US", "CA", "GB"];
 
@@ -15,5 +18,12 @@ export async function GET(request: NextRequest) {
     includeInactive: false,
   });
 
-  return NextResponse.json({ options, source });
+  // Both are read from the database on every request, so admin edits appear without a deploy.
+  const information = await getDeliveryInformation();
+
+  // Never cached by a browser or CDN.
+  return NextResponse.json(
+    { options, source, information },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

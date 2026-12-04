@@ -13,11 +13,11 @@ function ProbeRow({
 }) {
   return (
     <li className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-1.5">
-      <span className="text-xs text-[#737373]">{label}</span>
+      <span className="text-xs text-ink-soft">{label}</span>
       {result === null ? (
-        <span className="text-xs text-[#737373]">Not configured</span>
+        <span className="text-xs text-ink-soft">Not configured</span>
       ) : result.ok ? (
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#14533D]">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-mint-ink">
           <CheckCircle2 className="h-3.5 w-3.5" />
           Connected
         </span>
@@ -64,11 +64,11 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-5 border-b border-[#EEEEEE]">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#171717]">
+      <div className="pb-5 border-b border-line">
+        <h1 className="display text-3xl leading-[1.05] text-ink sm:text-4xl">
           Integration Status
         </h1>
-        <p className="text-sm text-[#737373] mt-1">
+        <p className="text-sm text-ink-soft mt-1">
           Live server environment readiness. Secret key values are never
           displayed in the browser.
         </p>
@@ -77,18 +77,18 @@ export default async function AdminSettingsPage() {
       {/* Database access: credentials can be valid while a role still lacks table privileges */}
       <div
         data-testid="database-access-card"
-        className="rounded-2xl border border-[#EEEEEE] bg-white p-5 space-y-3"
+        className="panel bg-white p-5 space-y-3"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-[#171717]">
+          <h2 className="text-sm font-semibold text-ink">
             Database Table Access
           </h2>
           {!database.configured ? (
-            <span className="rounded-full bg-[#FBF5E6] px-2.5 py-0.5 text-xs font-medium text-[#7A5B1A]">
+            <span className="rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-medium text-gold-ink">
               Not configured
             </span>
           ) : databaseOk ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCEFE8] px-2.5 py-0.5 text-xs font-medium text-[#14533D]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-mint px-2.5 py-0.5 text-xs font-medium text-mint-ink">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Connected
             </span>
@@ -101,7 +101,7 @@ export default async function AdminSettingsPage() {
         </div>
 
         {database.configured && (
-          <ul className="divide-y divide-[#EEEEEE]">
+          <ul className="divide-y divide-line">
             <ProbeRow
               label="Storefront (anon role) reading catalog tables"
               result={database.anonRead}
@@ -114,7 +114,7 @@ export default async function AdminSettingsPage() {
         )}
 
         {database.configured && !databaseOk && (
-          <div className="rounded-xl border border-[#EED9A7] bg-[#FBF5E6] p-4 text-xs text-[#7A5B1A] space-y-2">
+          <div className="rounded-xl border border-gold-line bg-gold-soft p-4 text-xs text-gold-ink space-y-2">
             <p className="font-semibold">Fix</p>
             <p className="leading-relaxed">
               The tables exist but an API role has no table privileges on them.
@@ -133,33 +133,33 @@ export default async function AdminSettingsPage() {
         {cards.map((card) => (
           <div
             key={card.name}
-            className="rounded-2xl border border-[#EEEEEE] bg-white p-5 space-y-3"
+            className="panel bg-white p-5 space-y-3"
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-[#171717]">
+              <h2 className="text-sm font-semibold text-ink">
                 {card.name}
               </h2>
               {card.ready ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCEFE8] px-2.5 py-0.5 text-xs font-medium text-[#14533D]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-mint px-2.5 py-0.5 text-xs font-medium text-mint-ink">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Configured
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FBF5E6] px-2.5 py-0.5 text-xs font-medium text-[#7A5B1A]">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-2.5 py-0.5 text-xs font-medium text-gold-ink">
                   <AlertCircle className="h-3.5 w-3.5" />
                   Needs Credentials
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#737373] leading-relaxed">
+            <p className="text-xs text-ink-soft leading-relaxed">
               {card.detail}
             </p>
             {card.missing.length > 0 && (
-              <div className="rounded-xl bg-neutral-50 border border-[#EEEEEE] p-3 text-xs">
-                <p className="font-medium text-[#171717] mb-1">
+              <div className="rounded-xl bg-canvas border border-line p-3 text-xs">
+                <p className="font-medium text-ink mb-1">
                   Missing environment variables:
                 </p>
-                <p className="font-mono text-[#737373]">
+                <p className="font-mono text-ink-soft">
                   {card.missing.join(", ")}
                 </p>
               </div>

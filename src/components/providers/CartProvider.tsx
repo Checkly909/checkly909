@@ -313,16 +313,16 @@ export function CartProvider({
               key={t.id}
               className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm shadow-sm bg-white ${
                 t.type === "success"
-                  ? "border-[#DCEFE8] text-[#171717]"
+                  ? "border-mint text-ink"
                   : t.type === "error"
                   ? "border-red-200 text-red-900"
-                  : "border-[#EEEEEE] text-[#171717]"
+                  : "border-line text-ink"
               }`}
             >
               {t.type === "error" ? (
                 <AlertCircle className="h-4 w-4 mt-0.5 shrink-0 text-red-600" />
               ) : (
-                <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-700" />
+                <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-mint-ink" />
               )}
               <span className="flex-1 leading-snug">{t.text}</span>
               <button
@@ -331,7 +331,7 @@ export function CartProvider({
                 onClick={() =>
                   setToasts((prev) => prev.filter((item) => item.id !== t.id))
                 }
-                className="text-[#737373] hover:text-[#171717]"
+                className="text-ink-soft hover:text-ink"
               >
                 <X className="h-4 w-4" />
               </button>

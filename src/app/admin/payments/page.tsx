@@ -108,11 +108,11 @@ export default function AdminPaymentsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-5 border-b border-[#EEEEEE]">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#171717]">
+      <div className="pb-5 border-b border-line">
+        <h1 className="display text-3xl leading-[1.05] text-ink sm:text-4xl">
           Payment Management
         </h1>
-        <p className="text-sm text-[#737373] mt-1">
+        <p className="text-sm text-ink-soft mt-1">
           Review Flutterwave NGN transactions and perform audited manual
           reconciliation when needed.
         </p>
@@ -122,7 +122,7 @@ export default function AdminPaymentsPage() {
         <div
           className={`rounded-xl px-4 py-3 text-xs flex items-center gap-2 ${
             feedback.type === "ok"
-              ? "bg-[#DCEFE8]/60 text-[#14533D]"
+              ? "bg-mint/60 text-mint-ink"
               : "bg-red-50 text-red-800"
           }`}
         >
@@ -138,9 +138,9 @@ export default function AdminPaymentsPage() {
       {reconcilingId && (
         <form
           onSubmit={handleReconcile}
-          className="rounded-2xl border border-[#171717] bg-white p-5 space-y-4"
+          className="rounded-2xl border border-ink bg-white p-5 space-y-4"
         >
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <ShieldCheck className="h-4 w-4" />
             Authorized Manual Payment Reconciliation
           </div>
@@ -152,7 +152,7 @@ export default function AdminPaymentsPage() {
                   e.target.value as "reconciled" | "failed" | "refunded"
                 )
               }
-              className="h-10 rounded-xl border border-[#EEEEEE] bg-white px-3 text-sm"
+              className="field"
             >
               <option value="reconciled">Mark as Reconciled (Paid)</option>
               <option value="failed">Mark as Failed</option>
@@ -163,7 +163,7 @@ export default function AdminPaymentsPage() {
               value={providerTxId}
               onChange={(e) => setProviderTxId(e.target.value)}
               placeholder="Flutterwave Transaction ID (optional)"
-              className="h-10 rounded-xl border border-[#EEEEEE] px-3 text-sm font-mono"
+              className="field font-mono"
             />
           </div>
           <textarea
@@ -173,13 +173,13 @@ export default function AdminPaymentsPage() {
             value={auditNote}
             onChange={(e) => setAuditNote(e.target.value)}
             placeholder="Mandatory audit reason (e.g. Verified settlement in Flutterwave dashboard #...)"
-            className="w-full rounded-xl border border-[#EEEEEE] px-3 py-2 text-sm"
+            className="w-full rounded-xl border border-line px-3 py-2 text-sm"
           />
           <div className="flex items-center gap-2">
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-4 py-2 text-xs font-medium text-white cursor-pointer"
+              className="btn btn-primary"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Commit Audited Reconciliation
@@ -187,7 +187,7 @@ export default function AdminPaymentsPage() {
             <button
               type="button"
               onClick={() => setReconcilingId(null)}
-              className="rounded-xl border border-[#EEEEEE] px-4 py-2 text-xs font-medium text-[#737373]"
+              className="rounded-xl border border-line px-4 py-2 text-xs font-medium text-ink-soft"
             >
               Cancel
             </button>
@@ -198,7 +198,7 @@ export default function AdminPaymentsPage() {
       {loading ? (
         <div className="skeleton h-48 w-full" />
       ) : payments.length === 0 ? (
-        <div className="rounded-2xl border border-[#EEEEEE] p-10 text-center text-sm text-[#737373]">
+        <div className="panel p-10 text-center text-sm text-ink-soft">
           No payment transactions recorded yet.
         </div>
       ) : (
@@ -206,28 +206,28 @@ export default function AdminPaymentsPage() {
           {payments.map((p) => (
             <div
               key={p.id}
-              className="rounded-2xl border border-[#EEEEEE] bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="panel bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold font-mono text-[#171717]">
+                  <span className="text-sm font-semibold font-mono text-ink">
                     {p.orders?.order_number || p.order_id}
                   </span>
                   <PaymentStatusBadge status={p.status} />
                 </div>
-                <p className="text-xs font-mono text-[#737373] truncate">
+                <p className="text-xs font-mono text-ink-soft truncate">
                   Ref: {p.tx_ref}
                 </p>
-                <p className="text-xs text-[#737373]">
+                <p className="text-xs text-ink-soft">
                   {formatDateTime(p.paid_at || p.created_at)}
                 </p>
               </div>
               <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
                 <div className="text-left sm:text-right">
-                  <p className="text-sm font-semibold text-[#171717] tabular-nums">
+                  <p className="text-sm font-semibold text-ink tabular-nums">
                     {formatNgn(Number(p.amount_ngn))}
                   </p>
-                  <p className="text-xs text-[#737373] tabular-nums">
+                  <p className="text-xs text-ink-soft tabular-nums">
                     {formatUsd(Number(p.amount_usd))} @{" "}
                     {formatNgn(Number(p.exchange_rate))}
                   </p>
@@ -235,7 +235,7 @@ export default function AdminPaymentsPage() {
                 <button
                   type="button"
                   onClick={() => setReconcilingId(p.id)}
-                  className="rounded-lg border border-[#EEEEEE] px-3 py-1.5 text-xs font-medium text-[#171717] hover:bg-neutral-50 cursor-pointer"
+                  className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink hover:bg-canvas cursor-pointer"
                 >
                   Reconcile
                 </button>

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isQuantityAllowed, normalizeQuantityOptions } from "@/lib/catalog/quantity";
 import {
   COUNTRY_CONFIG,
   type DeliveryAddressInput,
@@ -18,8 +19,13 @@ export function validateProductForm(
 ): ValidationResult {
   const errors: Record<string, string> = {};
 
-  if (!product.quantity_options.includes(quantity)) {
-    errors.quantity = `Please choose one of the available quantities: ${product.quantity_options.join(", ")}.`;
+  // Enforced here on the client and again in the order API, against the admin-saved list.
+  if (!isQuantityAllowed(product.quantity_options, quantity)) {
+    const allowed = normalizeQuantityOptions(product.quantity_options);
+    errors.quantity =
+      allowed.length > 0
+        ? `Please choose one of the available quantities: ${allowed.join(", ")}.`
+        : "This check cannot be ordered right now.";
   }
 
   const activeFields = product.fields.filter((f) => f.is_active);

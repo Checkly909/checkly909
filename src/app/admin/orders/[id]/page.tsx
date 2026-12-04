@@ -126,7 +126,7 @@ export default function AdminOrderDetailPage({
 
   if (!order) {
     return (
-      <div className="rounded-2xl border border-[#EEEEEE] p-8 text-sm text-[#737373]">
+      <div className="panel p-8 text-sm text-ink-soft">
         Order not found.
       </div>
     );
@@ -146,18 +146,18 @@ export default function AdminOrderDetailPage({
     <div className="space-y-6">
       <Link
         href="/admin/orders"
-        className="inline-flex items-center gap-1.5 text-sm text-[#737373] hover:text-[#171717]"
+        className="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Orders
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-[#EEEEEE]">
+      <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-line">
         <div>
-          <h1 className="text-2xl font-semibold font-mono text-[#171717]">
+          <h1 className="font-mono text-xl font-semibold tracking-tight text-ink sm:text-2xl">
             {order.order_number}
           </h1>
-          <p className="text-xs text-[#737373] mt-1">
+          <p className="text-xs text-ink-soft mt-1">
             {order.customer_name} · {order.customer_email} · Placed{" "}
             {formatDateTime(order.created_at)}
           </p>
@@ -171,21 +171,21 @@ export default function AdminOrderDetailPage({
       {/* Fulfilment Controls Form */}
       <form
         onSubmit={handleSave}
-        className="rounded-2xl border border-[#EEEEEE] bg-white p-6 space-y-6"
+        className="panel bg-white p-6 space-y-6"
       >
-        <h2 className="text-base font-semibold text-[#171717]">
+        <h2 className="text-base font-semibold text-ink">
           Fulfilment, Status &amp; Tracking
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#171717]">
+            <label className="text-xs font-medium text-ink">
               Processing Status
             </label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as OrderStatus)}
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] bg-white px-3.5 text-sm"
+              className="field w-full"
             >
               {ALL_ORDER_STATUSES.map((st) => (
                 <option key={st} value={st}>
@@ -195,7 +195,7 @@ export default function AdminOrderDetailPage({
             </select>
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-[#171717]">
+            <label className="text-xs font-medium text-ink">
               Customer Status Note (optional)
             </label>
             <input
@@ -203,13 +203,13 @@ export default function AdminOrderDetailPage({
               value={statusNote}
               onChange={(e) => setStatusNote(e.target.value)}
               placeholder="Visible on customer's order timeline"
-              className="w-full h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field w-full"
             />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-[#171717]">
+          <label className="text-xs font-medium text-ink">
             Internal Notes (private to admin)
           </label>
           <textarea
@@ -217,12 +217,12 @@ export default function AdminOrderDetailPage({
             value={internalNotes}
             onChange={(e) => setInternalNotes(e.target.value)}
             placeholder="Operational notes — never shown to customers"
-            className="w-full rounded-xl border border-[#EEEEEE] px-3.5 py-2.5 text-sm"
+            className="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm"
           />
         </div>
 
-        <div className="pt-4 border-t border-[#EEEEEE] space-y-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
+        <div className="pt-4 border-t border-line space-y-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Truck className="h-4 w-4" />
             Shipment Tracking
           </div>
@@ -232,28 +232,28 @@ export default function AdminOrderDetailPage({
               value={carrier}
               onChange={(e) => setCarrier(e.target.value)}
               placeholder="Carrier (e.g. DHL Express, USPS, Royal Mail)"
-              className="h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field"
             />
             <input
               type="text"
               value={trackingNumber}
               onChange={(e) => setTrackingNumber(e.target.value)}
               placeholder="Tracking number"
-              className="h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm font-mono"
+              className="field font-mono"
             />
             <input
               type="url"
               value={trackingUrl}
               onChange={(e) => setTrackingUrl(e.target.value)}
               placeholder="Tracking link URL (optional)"
-              className="h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field"
             />
             <input
               type="text"
               value={estimatedDelivery}
               onChange={(e) => setEstimatedDelivery(e.target.value)}
               placeholder="Estimated delivery date or window"
-              className="h-11 rounded-xl border border-[#EEEEEE] px-3.5 text-sm"
+              className="field"
             />
           </div>
         </div>
@@ -262,7 +262,7 @@ export default function AdminOrderDetailPage({
           <div
             className={`rounded-xl px-4 py-3 text-xs flex items-center gap-2 ${
               feedback.type === "ok"
-                ? "bg-[#DCEFE8]/60 text-[#14533D]"
+                ? "bg-mint/60 text-mint-ink"
                 : "bg-red-50 text-red-800"
             }`}
           >
@@ -278,7 +278,7 @@ export default function AdminOrderDetailPage({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-[#171717] px-5 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
+          className="btn btn-primary disabled:opacity-50"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -291,57 +291,57 @@ export default function AdminOrderDetailPage({
 
       {/* Delivery & Payment Info */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="rounded-2xl border border-[#EEEEEE] p-5 space-y-1.5 text-xs">
-          <h3 className="text-sm font-semibold text-[#171717] pb-1">
+        <div className="panel p-5 space-y-1.5 text-xs">
+          <h3 className="text-sm font-semibold text-ink pb-1">
             Delivery Information
           </h3>
-          <p className="font-medium text-[#171717]">{addr?.recipient_name}</p>
-          <p className="text-[#737373]">
+          <p className="font-medium text-ink">{addr?.recipient_name}</p>
+          <p className="text-ink-soft">
             {addr?.street_address}
             {addr?.apartment_suite ? `, ${addr.apartment_suite}` : ""}
           </p>
-          <p className="text-[#737373]">
+          <p className="text-ink-soft">
             {addr?.city}, {addr?.state_region} {addr?.postal_code} (
             {addr?.country})
           </p>
-          <p className="text-[#737373]">
+          <p className="text-ink-soft">
             {addr?.email} · {addr?.phone}
           </p>
-          <p className="pt-2 border-t border-[#EEEEEE] font-medium text-[#171717]">
+          <p className="pt-2 border-t border-line font-medium text-ink">
             Service: {order.delivery_option_snapshot?.name} (
             {formatUsd(Number(order.delivery_usd))})
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#EEEEEE] p-5 space-y-1.5 text-xs">
-          <h3 className="text-sm font-semibold text-[#171717] pb-1">
+        <div className="panel p-5 space-y-1.5 text-xs">
+          <h3 className="text-sm font-semibold text-ink pb-1">
             Payment Breakdown
           </h3>
           <div className="flex justify-between">
-            <span className="text-[#737373]">Subtotal</span>
+            <span className="text-ink-soft">Subtotal</span>
             <span className="tabular-nums">
               {formatUsd(Number(order.subtotal_usd))}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#737373]">Delivery</span>
+            <span className="text-ink-soft">Delivery</span>
             <span className="tabular-nums">
               {formatUsd(Number(order.delivery_usd))}
             </span>
           </div>
-          <div className="flex justify-between font-semibold text-[#171717] pt-1 border-t border-[#EEEEEE]">
+          <div className="flex justify-between font-semibold text-ink pt-1 border-t border-line">
             <span>Total USD</span>
             <span className="tabular-nums">
               {formatUsd(Number(order.total_usd))}
             </span>
           </div>
-          <div className="flex justify-between text-[#737373]">
+          <div className="flex justify-between text-ink-soft">
             <span>Exchange Rate Snapshot</span>
             <span className="tabular-nums">
               $1 = {formatNgn(Number(order.exchange_rate_snapshot))}
             </span>
           </div>
-          <div className="flex justify-between font-semibold text-[#14533D]">
+          <div className="flex justify-between font-semibold text-mint-ink">
             <span>Total NGN</span>
             <span className="tabular-nums">
               {formatNgn(Number(order.total_ngn))}
@@ -352,16 +352,16 @@ export default function AdminOrderDetailPage({
 
       {/* Submitted Product Data */}
       <div className="space-y-4">
-        <h2 className="text-base font-semibold text-[#171717]">
+        <h2 className="text-base font-semibold text-ink">
           Submitted Product Information ({items.length})
         </h2>
         {items.map((item) => (
           <div
             key={item.id}
-            className="rounded-2xl border border-[#EEEEEE] p-5 space-y-4"
+            className="panel p-5 space-y-4"
           >
             <div className="flex items-center justify-between text-sm">
-              <span className="font-semibold text-[#171717]">
+              <span className="font-semibold text-ink">
                 {item.product_name} × {item.quantity}
               </span>
               <span className="font-semibold tabular-nums">
@@ -375,11 +375,11 @@ export default function AdminOrderDetailPage({
               formData={item.form_data || {}}
               compact
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-neutral-50 rounded-xl p-3.5 border border-[#EEEEEE]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-canvas rounded-xl p-3.5 border border-line">
               {Object.entries(item.form_data || {}).map(([k, v]) => (
                 <div key={k}>
-                  <span className="text-[#737373]">{k}: </span>
-                  <span className="font-medium text-[#171717]">{v || "—"}</span>
+                  <span className="text-ink-soft">{k}: </span>
+                  <span className="font-medium text-ink">{v || "—"}</span>
                 </div>
               ))}
             </div>
@@ -388,21 +388,21 @@ export default function AdminOrderDetailPage({
       </div>
 
       {/* Full Status History */}
-      <div className="rounded-2xl border border-[#EEEEEE] p-6 space-y-4">
-        <h2 className="text-base font-semibold text-[#171717]">
+      <div className="panel p-6 space-y-4">
+        <h2 className="text-base font-semibold text-ink">
           Status History
         </h2>
-        <ol className="relative border-l border-[#EEEEEE] ml-2 space-y-4 pl-6">
+        <ol className="relative border-l border-line ml-2 space-y-4 pl-6">
           {history.map((h) => (
             <li key={h.id} className="relative">
-              <span className="absolute -left-[29px] top-1 h-2.5 w-2.5 rounded-full bg-[#171717] ring-4 ring-white" />
-              <p className="text-sm font-medium text-[#171717]">
+              <span className="absolute -left-[29px] top-1 h-2.5 w-2.5 rounded-full bg-ink ring-4 ring-white" />
+              <p className="text-sm font-medium text-ink">
                 {ORDER_STATUS_META[h.status]?.label || h.status}
               </p>
               {h.note && (
-                <p className="text-xs text-[#737373] mt-0.5">{h.note}</p>
+                <p className="text-xs text-ink-soft mt-0.5">{h.note}</p>
               )}
-              <p className="text-[11px] text-neutral-400 mt-0.5">
+              <p className="text-[11px] text-ink-faint mt-0.5">
                 {formatDateTime(h.created_at)}
               </p>
             </li>

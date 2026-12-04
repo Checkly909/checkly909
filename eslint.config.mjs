@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local Netlify build output (git-ignored) contains bundled, minified code.
+    ".netlify/**",
   ]),
 ]);
 

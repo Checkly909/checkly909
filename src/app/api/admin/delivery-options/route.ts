@@ -2,17 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminUser } from "@/lib/supabase/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { MAX_DELIVERY_DESCRIPTION_LENGTH } from "@/lib/catalog/limits";
 import { getDeliveryOptions } from "@/lib/data/store";
 
 const deliveryOptionSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  description: z.string().trim().max(300).optional().default(""),
+  description: z.string().trim().max(MAX_DELIVERY_DESCRIPTION_LENGTH).optional().default(""),
   price_usd: z.number().min(0),
   estimated_timeframe: z.string().trim().min(2).max(120),
   countries: z.array(z.enum(["US", "CA", "GB"])).min(1),
   is_active: z.boolean().optional().default(true),
   sort_order: z.number().int().optional().default(0),
 });
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   const auth = await requireAdminUser();

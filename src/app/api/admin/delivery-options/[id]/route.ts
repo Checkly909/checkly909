@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdminUser } from "@/lib/supabase/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { MAX_DELIVERY_DESCRIPTION_LENGTH } from "@/lib/catalog/limits";
 
 const patchDeliverySchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
-  description: z.string().trim().max(300).optional(),
+  description: z.string().trim().max(MAX_DELIVERY_DESCRIPTION_LENGTH).optional(),
   price_usd: z.number().min(0).optional(),
   estimated_timeframe: z.string().trim().min(2).max(120).optional(),
   countries: z.array(z.enum(["US", "CA", "GB"])).min(1).optional(),

@@ -71,28 +71,28 @@ export default async function PolicyPage({
     <div className="mx-auto max-w-3xl w-full px-4 sm:px-6 py-12 sm:py-16 space-y-8">
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-sm text-[#737373] hover:text-[#171717]"
+        className="inline-flex items-center gap-1.5 text-sm text-ink-soft hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Home
       </Link>
 
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#737373]">
+        <p className="eyebrow">
           Checkly Policy · {policy.updated}
         </p>
-        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#171717]">
+        <h1 className="display text-4xl leading-[1.05] text-ink sm:text-5xl">
           {policy.title}
         </h1>
       </div>
 
-      <div className="space-y-6 border-t border-[#EEEEEE] pt-6">
+      <div className="space-y-6 border-t border-line pt-6">
         {policy.sections.map((section) => (
           <section key={section.heading} className="space-y-2">
-            <h2 className="text-base font-semibold text-[#171717]">
+            <h2 className="text-base font-semibold text-ink">
               {section.heading}
             </h2>
-            <p className="text-sm text-[#737373] leading-relaxed">
+            <p className="text-sm text-ink-soft leading-relaxed">
               {section.body}
             </p>
           </section>

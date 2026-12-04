@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdminUser } from "@/lib/supabase/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getProducts } from "@/lib/data/store";
+import { DEFAULT_QUANTITY_OPTIONS, normalizeQuantityOptions } from "@/lib/catalog/quantity";
 
 const createProductSchema = z.object({
   slug: z
@@ -25,7 +26,7 @@ const createProductSchema = z.object({
   preview_layout: z
     .enum(["personal-single", "business-voucher", "cashiers-check", "bill-pay"])
     .default("personal-single"),
-  quantity_options: z.array(z.number().int().positive()).min(1).default([2, 3, 4, 5, 6]),
+  quantity_options: z.array(z.number().int().positive()).min(1).default([...DEFAULT_QUANTITY_OPTIONS]),
   is_active: z.boolean().optional().default(true),
 });
 
@@ -68,19 +69,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const quantityLocked =
-    parsed.data.category === "personal_single" ||
-    parsed.data.category === "business_checks";
-  const quantityOptions = quantityLocked
-    ? [2, 3, 4, 5, 6]
-    : [...new Set(parsed.data.quantity_options)].sort((a, b) => a - b);
+  // The admin decides the quantities for every check type; the API only cleans the list.
+  const quantityOptions = normalizeQuantityOptions(parsed.data.quantity_options);
+  if (quantityOptions.length === 0) {
+    return NextResponse.json(
+      { error: "Choose at least one quantity between 1 and 99." },
+      { status: 400 }
+    );
+  }
 
   const { data, error } = await admin
     .from("products")
     .insert({
       ...parsed.data,
       quantity_options: quantityOptions,
-      quantity_locked: quantityLocked,
+      quantity_locked: false,
     })
     .select("*")
     .single();

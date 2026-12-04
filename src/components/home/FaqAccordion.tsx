@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const FAQ_ITEMS = [
   {
@@ -26,32 +27,43 @@ const FAQ_ITEMS = [
   },
 ];
 
+/** Questions set in the display face, each on its own soft sheet, one open at a time. */
 export function FaqAccordion() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-[#EEEEEE] border-y border-[#EEEEEE]">
+    <div className="space-y-3" data-testid="faq">
       {FAQ_ITEMS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
-          <div key={item.q}>
+          <div
+            key={item.q}
+            className={cn(
+              "panel overflow-hidden transition-shadow duration-300",
+              isOpen && "shadow-float"
+            )}
+          >
             <button
               type="button"
               onClick={() => setOpenIndex(isOpen ? null : idx)}
               aria-expanded={isOpen}
-              className="w-full py-5 flex items-center justify-between gap-4 text-left hover:text-[#171717] transition-colors"
+              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
             >
-              <span className="text-sm sm:text-base font-medium text-[#171717]">
+              <span className="display text-balance text-xl leading-snug text-ink sm:text-2xl">
                 {item.q}
               </span>
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 text-[#737373] transition-transform duration-200 ${
-                  isOpen ? "rotate-180 text-[#171717]" : ""
-                }`}
-              />
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-ink transition-all duration-300",
+                  isOpen && "rotate-45 border-ink bg-ink text-white"
+                )}
+              >
+                <Plus className="h-4 w-4" />
+              </span>
             </button>
             {isOpen && (
-              <p className="pb-5 text-sm text-[#737373] leading-relaxed max-w-2xl">
+              <p className="max-w-2xl px-5 pb-5 text-[15px] leading-relaxed text-ink-soft sm:px-6 sm:pb-6">
                 {item.a}
               </p>
             )}

@@ -110,22 +110,22 @@ function CallbackContent() {
 
   const buttonBase =
     "w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-medium transition-colors";
-  const primary = `${buttonBase} bg-[#171717] text-white hover:bg-neutral-800`;
-  const secondary = `${buttonBase} border border-[#EEEEEE] bg-white text-[#171717] hover:bg-neutral-50`;
+  const primary = `${buttonBase} bg-ink text-white hover:bg-ink-strong`;
+  const secondary = `${buttonBase} border border-line bg-white text-ink hover:bg-canvas`;
 
   return (
     <div className="mx-auto max-w-xl w-full px-4 sm:px-6 py-16 sm:py-24">
       <div
         data-testid={`payment-callback-${state}`}
-        className="rounded-2xl border border-[#EEEEEE] bg-white p-8 text-center space-y-5"
+        className="panel bg-white p-8 text-center space-y-5"
       >
         {state === "verifying" && (
           <>
-            <Loader2 className="h-10 w-10 mx-auto animate-spin text-[#171717]" />
-            <h1 className="text-xl font-semibold text-[#171717]">
+            <Loader2 className="h-10 w-10 mx-auto animate-spin text-ink" />
+            <h1 className="display text-2xl leading-tight text-ink">
               Verifying your payment...
             </h1>
-            <p className="text-sm text-[#737373]">
+            <p className="text-sm text-ink-soft">
               Checkly is confirming your transaction directly with Flutterwave.
             </p>
           </>
@@ -133,18 +133,18 @@ function CallbackContent() {
 
         {state === "verified" && (
           <>
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DCEFE8] text-[#14533D]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-mint text-mint-ink">
               <CheckCircle2 className="h-6 w-6" />
             </span>
-            <h1 className="text-2xl font-semibold text-[#171717]">
+            <h1 className="display text-3xl leading-tight text-ink">
               Order Confirmed
             </h1>
             {orderNumber && (
-              <p className="inline-block rounded-lg bg-neutral-100 px-3 py-1 text-xs font-mono font-semibold text-[#171717]">
+              <p className="inline-block rounded-lg bg-canvas px-3 py-1 text-xs font-mono font-semibold text-ink">
                 Reference: {orderNumber}
               </p>
             )}
-            <p className="text-sm text-[#737373] leading-relaxed">{message}</p>
+            <p className="text-sm text-ink-soft leading-relaxed">{message}</p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link href="/dashboard/orders" className={primary}>
                 Go to Dashboard
@@ -159,13 +159,13 @@ function CallbackContent() {
 
         {state === "auth" && (
           <>
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBF5E6] text-[#7A5B1A]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-soft text-gold-ink">
               <Lock className="h-6 w-6" />
             </span>
-            <h1 className="text-xl font-semibold text-[#171717]">
+            <h1 className="display text-2xl leading-tight text-ink">
               Sign in to confirm your payment
             </h1>
-            <p className="text-sm text-[#737373] leading-relaxed">
+            <p className="text-sm text-ink-soft leading-relaxed">
               Your session expired while you were paying. Sign in with the
               account that placed the order and we will confirm the payment
               with Flutterwave. You will not be charged again.
@@ -179,13 +179,13 @@ function CallbackContent() {
 
         {state === "pending" && (
           <>
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBF5E6] text-[#7A5B1A]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-soft text-gold-ink">
               <Clock3 className="h-6 w-6" />
             </span>
-            <h1 className="text-xl font-semibold text-[#171717]">
+            <h1 className="display text-2xl leading-tight text-ink">
               Payment confirmation pending
             </h1>
-            <p className="text-sm text-[#737373] leading-relaxed">{message}</p>
+            <p className="text-sm text-ink-soft leading-relaxed">{message}</p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link href="/dashboard/orders" className={primary}>
                 Check My Orders
@@ -199,13 +199,13 @@ function CallbackContent() {
 
         {state === "unapplied" && (
           <>
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBF5E6] text-[#7A5B1A]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-soft text-gold-ink">
               <AlertCircle className="h-6 w-6" />
             </span>
-            <h1 className="text-xl font-semibold text-[#171717]">
+            <h1 className="display text-2xl leading-tight text-ink">
               Payment needs review
             </h1>
-            <p className="text-sm text-[#737373] leading-relaxed">{message}</p>
+            <p className="text-sm text-ink-soft leading-relaxed">{message}</p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link href="/contact" className={primary}>
                 Contact Support
@@ -219,14 +219,14 @@ function CallbackContent() {
 
         {state === "cancelled" && (
           <>
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FBF5E6] text-[#7A5B1A]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-soft text-gold-ink">
               <AlertCircle className="h-6 w-6" />
             </span>
-            <h1 className="text-xl font-semibold text-[#171717]">
+            <h1 className="display text-2xl leading-tight text-ink">
               Payment Cancelled
             </h1>
-            <p className="text-sm text-[#737373] leading-relaxed">{message}</p>
-            <p className="text-xs text-[#737373]">
+            <p className="text-sm text-ink-soft leading-relaxed">{message}</p>
+            <p className="text-xs text-ink-soft">
               Your order is saved. You can complete payment any time from your
               orders page.
             </p>
@@ -241,10 +241,10 @@ function CallbackContent() {
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-700">
               <XCircle className="h-6 w-6" />
             </span>
-            <h1 className="text-xl font-semibold text-[#171717]">
+            <h1 className="display text-2xl leading-tight text-ink">
               Payment Verification Unsuccessful
             </h1>
-            <p className="text-sm text-[#737373] leading-relaxed">{message}</p>
+            <p className="text-sm text-ink-soft leading-relaxed">{message}</p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link href="/dashboard/orders" className={primary}>
                 Check My Orders
